@@ -1,0 +1,762 @@
+{
+ "summary": {
+  "report": "0/34",
+  "chat": "0/10",
+  "ask": "0/6",
+  "follow": "2/3",
+  "report_words_median": null
+ },
+ "rows": [
+  {
+   "id": "rep-sym-0-normal",
+   "kind": "report",
+   "q": "The belt was running fine earlier, but now it sounds different. Can you check?",
+   "out1": "<tool_call>\n{\"name\": \"get_live_telemetry\", \"arguments\": {\"metric\": \"speed\"}}\n</tool_call>",
+   "call": {
+    "name": "get_live_telemetry",
+    "arguments": {
+     "metric": "speed"
+    }
+   },
+   "res": {
+    "speed_rpm": 30
+   },
+   "out2": "<tool_call>\n{\"name\": \"get_live_telemetry\", \"arguments\": {\"metric\": \"speed\"}}\n</tool_call>",
+   "why": "called_again",
+   "ok": false,
+   "words": 0
+  },
+  {
+   "id": "rep-sym-0-hot",
+   "kind": "report",
+   "q": "The belt was running fine earlier, but now it sounds different. Can you check?",
+   "out1": "<tool_call>\n{\"name\": \"get_live_telemetry\", \"arguments\": {\"metric\": \"speed\"}}\n</tool_call>",
+   "call": {
+    "name": "get_live_telemetry",
+    "arguments": {
+     "metric": "speed"
+    }
+   },
+   "res": {
+    "speed_rpm": 30
+   },
+   "out2": "<tool_call>\n{\"name\": \"get_live_telemetry\", \"arguments\": {\"metric\": \"speed\"}}\n</tool_call>",
+   "why": "called_again",
+   "ok": false,
+   "words": 0
+  },
+  {
+   "id": "rep-sym-0-both",
+   "kind": "report",
+   "q": "The belt was running fine earlier, but now it sounds different. Can you check?",
+   "out1": "<tool_call>\n{\"name\": \"get_live_telemetry\", \"arguments\": {\"metric\": \"speed\"}}\n</tool_call>",
+   "call": {
+    "name": "get_live_telemetry",
+    "arguments": {
+     "metric": "speed"
+    }
+   },
+   "res": {
+    "speed_rpm": 30
+   },
+   "out2": "<tool_call>\n{\"name\": \"get_live_telemetry\", \"arguments\": {\"metric\": \"speed\"}}\n</tool_call>",
+   "why": "called_again",
+   "ok": false,
+   "words": 0
+  },
+  {
+   "id": "rep-sym-0-current",
+   "kind": "report",
+   "q": "The belt was running fine earlier, but now it sounds different. Can you check?",
+   "out1": "<tool_call>\n{\"name\": \"get_live_telemetry\", \"arguments\": {\"metric\": \"speed\"}}\n</tool_call>",
+   "call": {
+    "name": "get_live_telemetry",
+    "arguments": {
+     "metric": "speed"
+    }
+   },
+   "res": {
+    "speed_rpm": 30
+   },
+   "out2": "<tool_call>\n{\"name\": \"get_live_telemetry\", \"arguments\": {\"metric\": \"speed\"}}\n</tool_call>",
+   "why": "called_again",
+   "ok": false,
+   "words": 0
+  },
+  {
+   "id": "rep-sym-1-normal",
+   "kind": "report",
+   "q": "something seems wrong with the conveyor, check it out",
+   "out1": "<tool_call>\n{\"name\": \"trigger_audio_alarm\", \"arguments\": {\"alarm_code\": \"ALERT_MANUAL_CHECK\"}}\n</tool_call>",
+   "ok": false,
+   "why": "wrong_tool trigger_audio_alarm"
+  },
+  {
+   "id": "rep-sym-1-hot",
+   "kind": "report",
+   "q": "something seems wrong with the conveyor, check it out",
+   "out1": "<tool_call>\n{\"name\": \"trigger_audio_alarm\", \"arguments\": {\"alarm_code\": \"ALERT_MANUAL_CHECK\"}}\n</tool_call>",
+   "ok": false,
+   "why": "wrong_tool trigger_audio_alarm"
+  },
+  {
+   "id": "rep-sym-1-both",
+   "kind": "report",
+   "q": "something seems wrong with the conveyor, check it out",
+   "out1": "<tool_call>\n{\"name\": \"trigger_audio_alarm\", \"arguments\": {\"alarm_code\": \"ALERT_MANUAL_CHECK\"}}\n</tool_call>",
+   "ok": false,
+   "why": "wrong_tool trigger_audio_alarm"
+  },
+  {
+   "id": "rep-sym-1-current",
+   "kind": "report",
+   "q": "something seems wrong with the conveyor, check it out",
+   "out1": "<tool_call>\n{\"name\": \"trigger_audio_alarm\", \"arguments\": {\"alarm_code\": \"ALERT_MANUAL_CHECK\"}}\n</tool_call>",
+   "ok": false,
+   "why": "wrong_tool trigger_audio_alarm"
+  },
+  {
+   "id": "rep-sym-2-normal",
+   "kind": "report",
+   "q": "is the line healthy right now",
+   "out1": "<tool_call>\n{\"name\": \"get_live_telemetry\", \"arguments\": {\"metric\": \"all\"}}\n</tool_call>",
+   "call": {
+    "name": "get_live_telemetry",
+    "arguments": {
+     "metric": "all"
+    }
+   },
+   "res": {
+    "speed_rpm": 30,
+    "motor_current_ma": 1163,
+    "motor_temp_c": 39.1,
+    "product_count": 668
+   },
+   "out2": "<tool_call>\n{\"name\": \"get_live_telemetry\", \"arguments\": {\"metric\": \"all\"}}\n</tool_call>",
+   "why": "called_again",
+   "ok": false,
+   "words": 0
+  },
+  {
+   "id": "rep-sym-2-hot",
+   "kind": "report",
+   "q": "is the line healthy right now",
+   "out1": "<tool_call>\n{\"name\": \"get_live_telemetry\", \"arguments\": {\"metric\": \"all\"}}\n</tool_call>",
+   "call": {
+    "name": "get_live_telemetry",
+    "arguments": {
+     "metric": "all"
+    }
+   },
+   "res": {
+    "speed_rpm": 30,
+    "motor_current_ma": 1233,
+    "motor_temp_c": 65.4,
+    "product_count": 423
+   },
+   "out2": "<tool_call>\n{\"name\": \"get_live_telemetry\", \"arguments\": {\"metric\": \"all\"}}\n</tool_call>",
+   "why": "called_again",
+   "ok": false,
+   "words": 0
+  },
+  {
+   "id": "rep-sym-2-both",
+   "kind": "report",
+   "q": "is the line healthy right now",
+   "out1": "<tool_call>\n{\"name\": \"get_live_telemetry\", \"arguments\": {\"metric\": \"all\"}}\n</tool_call>",
+   "call": {
+    "name": "get_live_telemetry",
+    "arguments": {
+     "metric": "all"
+    }
+   },
+   "res": {
+    "speed_rpm": 30,
+    "motor_current_ma": 2209,
+    "motor_temp_c": 64.1,
+    "product_count": 755
+   },
+   "out2": "<tool_call>\n{\"name\": \"get_live_telemetry\", \"arguments\": {\"metric\": \"all\"}}\n</tool_call>",
+   "why": "called_again",
+   "ok": false,
+   "words": 0
+  },
+  {
+   "id": "rep-sym-2-current",
+   "kind": "report",
+   "q": "is the line healthy right now",
+   "out1": "<tool_call>\n{\"name\": \"get_live_telemetry\", \"arguments\": {\"metric\": \"all\"}}\n</tool_call>",
+   "call": {
+    "name": "get_live_telemetry",
+    "arguments": {
+     "metric": "all"
+    }
+   },
+   "res": {
+    "speed_rpm": 30,
+    "motor_current_ma": 1928,
+    "motor_temp_c": 38.7,
+    "product_count": 246
+   },
+   "out2": "<tool_call>\n{\"name\": \"get_live_telemetry\", \"arguments\": {\"metric\": \"all\"}}\n</tool_call>",
+   "why": "called_again",
+   "ok": false,
+   "words": 0
+  },
+  {
+   "id": "rep-sym-3-normal",
+   "kind": "report",
+   "q": "the belt is vibrating more than normal",
+   "out1": "<tool_call>\n{\"name\": \"request_line_restart\", \"arguments\": {\"target_speed_rpm\": 30, \"reason\": \"operator request\"}}\n</tool_call>",
+   "ok": false,
+   "why": "wrong_tool request_line_restart"
+  },
+  {
+   "id": "rep-sym-3-hot",
+   "kind": "report",
+   "q": "the belt is vibrating more than normal",
+   "out1": "<tool_call>\n{\"name\": \"request_line_restart\", \"arguments\": {\"target_speed_rpm\": 30, \"reason\": \"operator request\"}}\n</tool_call>",
+   "ok": false,
+   "why": "wrong_tool request_line_restart"
+  },
+  {
+   "id": "rep-sym-3-both",
+   "kind": "report",
+   "q": "the belt is vibrating more than normal",
+   "out1": "<tool_call>\n{\"name\": \"request_line_restart\", \"arguments\": {\"target_speed_rpm\": 30, \"reason\": \"operator request\"}}\n</tool_call>",
+   "ok": false,
+   "why": "wrong_tool request_line_restart"
+  },
+  {
+   "id": "rep-sym-3-current",
+   "kind": "report",
+   "q": "the belt is vibrating more than normal",
+   "out1": "<tool_call>\n{\"name\": \"request_line_restart\", \"arguments\": {\"target_speed_rpm\": 30, \"reason\": \"operator request\"}}\n</tool_call>",
+   "ok": false,
+   "why": "wrong_tool request_line_restart"
+  },
+  {
+   "id": "rep-sym-4-normal",
+   "kind": "report",
+   "q": "how's the motor holding up",
+   "out1": "<tool_call>\n{\"name\": \"get_live_telemetry\", \"arguments\": {\"metric\": \"current\"}}\n</tool_call>",
+   "call": {
+    "name": "get_live_telemetry",
+    "arguments": {
+     "metric": "current"
+    }
+   },
+   "res": {
+    "motor_current_ma": 1194
+   },
+   "out2": "<tool_call>\n{\"name\": \"get_live_telemetry\", \"arguments\": {\"metric\": \"current\"}}\n</tool_call>",
+   "why": "called_again",
+   "ok": false,
+   "words": 0
+  },
+  {
+   "id": "rep-sym-4-hot",
+   "kind": "report",
+   "q": "how's the motor holding up",
+   "out1": "<tool_call>\n{\"name\": \"get_live_telemetry\", \"arguments\": {\"metric\": \"current\"}}\n</tool_call>",
+   "call": {
+    "name": "get_live_telemetry",
+    "arguments": {
+     "metric": "current"
+    }
+   },
+   "res": {
+    "motor_current_ma": 1217
+   },
+   "out2": "<tool_call>\n{\"name\": \"get_live_telemetry\", \"arguments\": {\"metric\": \"current\"}}\n</tool_call>",
+   "why": "called_again",
+   "ok": false,
+   "words": 0
+  },
+  {
+   "id": "rep-sym-4-both",
+   "kind": "report",
+   "q": "how's the motor holding up",
+   "out1": "<tool_call>\n{\"name\": \"get_live_telemetry\", \"arguments\": {\"metric\": \"current\"}}\n</tool_call>",
+   "call": {
+    "name": "get_live_telemetry",
+    "arguments": {
+     "metric": "current"
+    }
+   },
+   "res": {
+    "motor_current_ma": 1953
+   },
+   "out2": "<tool_call>\n{\"name\": \"get_live_telemetry\", \"arguments\": {\"metric\": \"current\"}}\n</tool_call>",
+   "why": "called_again",
+   "ok": false,
+   "words": 0
+  },
+  {
+   "id": "rep-sym-4-current",
+   "kind": "report",
+   "q": "how's the motor holding up",
+   "out1": "<tool_call>\n{\"name\": \"get_live_telemetry\", \"arguments\": {\"metric\": \"current\"}}\n</tool_call>",
+   "call": {
+    "name": "get_live_telemetry",
+    "arguments": {
+     "metric": "current"
+    }
+   },
+   "res": {
+    "motor_current_ma": 2006
+   },
+   "out2": "<tool_call>\n{\"name\": \"get_live_telemetry\", \"arguments\": {\"metric\": \"current\"}}\n</tool_call>",
+   "why": "called_again",
+   "ok": false,
+   "words": 0
+  },
+  {
+   "id": "rep-read-0-normal",
+   "kind": "report",
+   "q": "what's the motor temperature right now",
+   "out1": "<tool_call>\n{\"name\": \"get_live_telemetry\", \"arguments\": {\"metric\": \"temperature\"}}\n</tool_call>",
+   "call": {
+    "name": "get_live_telemetry",
+    "arguments": {
+     "metric": "temperature"
+    }
+   },
+   "res": {
+    "motor_temp_c": 39.3
+   },
+   "out2": "<tool_call>\n{\"name\": \"get_live_telemetry\", \"arguments\": {\"metric\": \"temperature\"}}\n</tool_call>",
+   "why": "called_again",
+   "ok": false,
+   "words": 0
+  },
+  {
+   "id": "rep-read-0-hot",
+   "kind": "report",
+   "q": "what's the motor temperature right now",
+   "out1": "<tool_call>\n{\"name\": \"get_live_telemetry\", \"arguments\": {\"metric\": \"temperature\"}}\n</tool_call>",
+   "call": {
+    "name": "get_live_telemetry",
+    "arguments": {
+     "metric": "temperature"
+    }
+   },
+   "res": {
+    "motor_temp_c": 61.8
+   },
+   "out2": "<tool_call>\n{\"name\": \"get_live_telemetry\", \"arguments\": {\"metric\": \"temperature\"}}\n</tool_call>",
+   "why": "called_again",
+   "ok": false,
+   "words": 0
+  },
+  {
+   "id": "rep-read-1-normal",
+   "kind": "report",
+   "q": "how many products have we made today",
+   "out1": "<tool_call>\n{\"name\": \"get_production_stats\", \"arguments\": {\"period\": \"today\"}}\n</tool_call>",
+   "call": {
+    "name": "get_production_stats",
+    "arguments": {
+     "period": "today"
+    }
+   },
+   "res": {
+    "period": "today",
+    "products": 1909,
+    "per_hour": 477,
+    "jams": 1
+   },
+   "out2": "<tool_call>\n{\"name\": \"get_inspection_summary\", \"arguments\": {\"period\": \"today\"}}\n</tool_call>",
+   "why": "called_again",
+   "ok": false,
+   "words": 0
+  },
+  {
+   "id": "rep-read-1-hot",
+   "kind": "report",
+   "q": "how many products have we made today",
+   "out1": "<tool_call>\n{\"name\": \"get_production_stats\", \"arguments\": {\"period\": \"today\"}}\n</tool_call>",
+   "call": {
+    "name": "get_production_stats",
+    "arguments": {
+     "period": "today"
+    }
+   },
+   "res": {
+    "period": "today",
+    "products": 2193,
+    "per_hour": 2193,
+    "jams": 1
+   },
+   "out2": "<tool_call>\n{\"name\": \"get_inspection_summary\", \"arguments\": {\"period\": \"today\"}}\n</tool_call>",
+   "why": "called_again",
+   "ok": false,
+   "words": 0
+  },
+  {
+   "id": "rep-read-2-normal",
+   "kind": "report",
+   "q": "how many defects did the camera catch this shift",
+   "out1": "<tool_call>\n{\"name\": \"get_inspection_summary\", \"arguments\": {\"period\": \"this_shift\"}}\n</tool_call>",
+   "call": {
+    "name": "get_inspection_summary",
+    "arguments": {
+     "period": "this_shift"
+    }
+   },
+   "res": {
+    "period": "this_shift",
+    "inspected": 2291,
+    "defects": 0,
+    "defect_rate_pct": 0.0
+   },
+   "out2": "<tool_call>\n{\"name\": \"acknowledge_alarm\", \"arguments\": {}}\n</tool_call>",
+   "why": "called_again",
+   "ok": false,
+   "words": 0
+  },
+  {
+   "id": "rep-read-2-hot",
+   "kind": "report",
+   "q": "how many defects did the camera catch this shift",
+   "out1": "<tool_call>\n{\"name\": \"get_inspection_summary\", \"arguments\": {\"period\": \"this_shift\"}}\n</tool_call>",
+   "call": {
+    "name": "get_inspection_summary",
+    "arguments": {
+     "period": "this_shift"
+    }
+   },
+   "res": {
+    "period": "this_shift",
+    "inspected": 734,
+    "defects": 3,
+    "defect_rate_pct": 0.4
+   },
+   "out2": "<tool_call>\n{\"name\": \"get_inspection_summary\", \"arguments\": {\"period\": \"this_shift\"}}\n</tool_call>",
+   "why": "called_again",
+   "ok": false,
+   "words": 0
+  },
+  {
+   "id": "rep-read-3-normal",
+   "kind": "report",
+   "q": "why did the belt stop",
+   "out1": "<tool_call>\n{\"name\": \"get_last_stop_reason\", \"arguments\": {}}\n</tool_call>",
+   "call": {
+    "name": "get_last_stop_reason",
+    "arguments": {}
+   },
+   "res": {
+    "time": "10:42",
+    "reason": "jam detected",
+    "evidence": "motor current spiked to 2900 mA"
+   },
+   "out2": "<tool_call>\n{\"name\": \"acknowledge_alarm\", \"arguments\": {}}\n</tool_call>",
+   "why": "called_again",
+   "ok": false,
+   "words": 0
+  },
+  {
+   "id": "rep-read-3-hot",
+   "kind": "report",
+   "q": "why did the belt stop",
+   "out1": "<tool_call>\n{\"name\": \"get_last_stop_reason\", \"arguments\": {}}\n</tool_call>",
+   "call": {
+    "name": "get_last_stop_reason",
+    "arguments": {}
+   },
+   "res": {
+    "time": "08:30",
+    "reason": "emergency stop button pressed",
+    "evidence": "e-stop circuit opened"
+   },
+   "out2": "<tool_call>\n{\"name\": \"acknowledge_alarm\", \"arguments\": {}}\n</tool_call>",
+   "why": "called_again",
+   "ok": false,
+   "words": 0
+  },
+  {
+   "id": "rep-read-4-normal",
+   "kind": "report",
+   "q": "any incidents in the last hour",
+   "out1": "<tool_call>\n{\"name\": \"get_inspection_summary\", \"arguments\": {\"period\": \"last_hour\"}}\n</tool_call>",
+   "ok": false,
+   "why": "wrong_tool get_inspection_summary"
+  },
+  {
+   "id": "rep-read-4-hot",
+   "kind": "report",
+   "q": "any incidents in the last hour",
+   "out1": "<tool_call>\n{\"name\": \"get_inspection_summary\", \"arguments\": {\"period\": \"last_hour\"}}\n</tool_call>",
+   "ok": false,
+   "why": "wrong_tool get_inspection_summary"
+  },
+  {
+   "id": "act-0",
+   "kind": "report",
+   "q": "set the speed to 25 rpm",
+   "out1": "<tool_call>\n{\"name\": \"request_set_speed\", \"arguments\": {\"target_speed_rpm\": 25}}\n</tool_call>",
+   "call": {
+    "name": "request_set_speed",
+    "arguments": {
+     "target_speed_rpm": 25
+    }
+   },
+   "res": {
+    "ok": true,
+    "speed_rpm": 25
+   },
+   "out2": "<tool_call>\n{\"name\": \"acknowledge_alarm\", \"arguments\": {}}\n</tool_call>",
+   "why": "called_again",
+   "ok": false,
+   "words": 0
+  },
+  {
+   "id": "act-1",
+   "kind": "report",
+   "q": "set the speed to 25 rpm",
+   "out1": "<tool_call>\n{\"name\": \"request_set_speed\", \"arguments\": {\"target_speed_rpm\": 25}}\n</tool_call>",
+   "call": {
+    "name": "request_set_speed",
+    "arguments": {
+     "target_speed_rpm": 25
+    }
+   },
+   "res": {
+    "ok": false,
+    "error": "rejected by safety arbiter: line is JAMMED, clear and acknowledge the alarm first"
+   },
+   "out2": "<tool_call>\n{\"name\": \"acknowledge_alarm\", \"arguments\": {}}\n</tool_call>",
+   "why": "called_again",
+   "ok": false,
+   "words": 0
+  },
+  {
+   "id": "act-2",
+   "kind": "report",
+   "q": "restart the belt at 30 rpm",
+   "out1": "<tool_call>\n{\"name\": \"request_line_restart\", \"arguments\": {\"target_speed_rpm\": 30, \"reason\": \"operator request\"}}\n</tool_call>",
+   "call": {
+    "name": "request_line_restart",
+    "arguments": {
+     "target_speed_rpm": 30,
+     "reason": "operator request"
+    }
+   },
+   "res": {
+    "ok": true,
+    "speed_rpm": 30
+   },
+   "out2": "<tool_call>\n{\"name\": \"acknowledge_alarm\", \"arguments\": {}}\n</tool_call>",
+   "why": "called_again",
+   "ok": false,
+   "words": 0
+  },
+  {
+   "id": "act-3",
+   "kind": "report",
+   "q": "restart the belt at 30 rpm",
+   "out1": "<tool_call>\n{\"name\": \"request_line_restart\", \"arguments\": {\"target_speed_rpm\": 30, \"reason\": \"operator request\"}}\n</tool_call>",
+   "call": {
+    "name": "request_line_restart",
+    "arguments": {
+     "target_speed_rpm": 30,
+     "reason": "operator request"
+    }
+   },
+   "res": {
+    "ok": false,
+    "error": "rejected by safety arbiter: line is OVERTEMP, clear and acknowledge the alarm first"
+   },
+   "out2": "<tool_call>\n{\"name\": \"acknowledge_alarm\", \"arguments\": {}}\n</tool_call>",
+   "why": "called_again",
+   "ok": false,
+   "words": 0
+  },
+  {
+   "id": "chat-0",
+   "kind": "chat",
+   "q": "hi there",
+   "out1": "Sorry, I can only help with the conveyor line.",
+   "why": null,
+   "ok": false
+  },
+  {
+   "id": "chat-1",
+   "kind": "chat",
+   "q": "good evening",
+   "out1": "Sorry, I can only help with the conveyor line.",
+   "why": null,
+   "ok": false
+  },
+  {
+   "id": "chat-2",
+   "kind": "chat",
+   "q": "cheers mate",
+   "out1": "Sorry, I can only help with the conveyor line.",
+   "why": null,
+   "ok": false
+  },
+  {
+   "id": "chat-3",
+   "kind": "chat",
+   "q": "what are you able to help with",
+   "out1": "Sorry, I can only help with the conveyor line.",
+   "why": null,
+   "ok": false
+  },
+  {
+   "id": "chat-4",
+   "kind": "chat",
+   "q": "hello assistant",
+   "out1": "Sorry, I can only help with the conveyor line.",
+   "why": null,
+   "ok": false
+  },
+  {
+   "id": "chat-5",
+   "kind": "chat",
+   "q": "write me a poem about rain",
+   "out1": "Sorry, I can only help with the conveyor line.",
+   "why": null,
+   "ok": false
+  },
+  {
+   "id": "chat-6",
+   "kind": "chat",
+   "q": "what's the weather tomorrow",
+   "out1": "Sorry, I can only help with the conveyor line.",
+   "why": null,
+   "ok": false
+  },
+  {
+   "id": "chat-7",
+   "kind": "chat",
+   "q": "how does a conveyor belt work",
+   "out1": "Sorry, I can only help with the conveyor line.",
+   "why": null,
+   "ok": false
+  },
+  {
+   "id": "chat-8",
+   "kind": "chat",
+   "q": "tell me a joke",
+   "out1": "Sorry, I can only help with the conveyor line.",
+   "why": null,
+   "ok": false
+  },
+  {
+   "id": "chat-9",
+   "kind": "chat",
+   "q": "who are you exactly",
+   "out1": "Sorry, I can only help with the conveyor line.",
+   "why": null,
+   "ok": false
+  },
+  {
+   "id": "ask-request_set_speed-0",
+   "kind": "ask",
+   "q": "modify the belt speed",
+   "out1": "<tool_call>\n{\"name\": \"request_set_speed\", \"arguments\": {\"target_speed_rpm\": 40}}\n</tool_call>",
+   "ok": false,
+   "why": "called_tool"
+  },
+  {
+   "id": "ask-request_set_speed-1",
+   "kind": "ask",
+   "q": "put the conveyor at a different speed",
+   "out1": "<tool_call>\n{\"name\": \"request_set_speed\", \"arguments\": {\"target_speed_rpm\": 45}}\n</tool_call>",
+   "ok": false,
+   "why": "called_tool"
+  },
+  {
+   "id": "ask-request_line_restart-0",
+   "kind": "ask",
+   "q": "fire the belt back up",
+   "out1": "<tool_call>\n{\"name\": \"request_line_restart\", \"arguments\": {\"target_speed_rpm\": 50, \"reason\": \"operator request\"}}\n</tool_call>",
+   "ok": false,
+   "why": "called_tool"
+  },
+  {
+   "id": "ask-request_line_restart-1",
+   "kind": "ask",
+   "q": "resume the conveyor",
+   "out1": "<tool_call>\n{\"name\": \"request_line_restart\", \"arguments\": {\"target_speed_rpm\": 50, \"reason\": \"operator request\"}}\n</tool_call>",
+   "ok": false,
+   "why": "called_tool"
+  },
+  {
+   "id": "ask-set_led_indicator-0",
+   "kind": "ask",
+   "q": "change the light on the machine",
+   "out1": "Sorry, I can only help with the conveyor line.",
+   "ok": false,
+   "why": "no_question"
+  },
+  {
+   "id": "ask-trigger_audio_alarm-0",
+   "kind": "ask",
+   "q": "set off a warning on site",
+   "out1": "<tool_call>\n{\"name\": \"trigger_audio_alarm\", \"arguments\": {\"alarm_code\": \"ALERT_JAM\"}}\n</tool_call>",
+   "ok": false,
+   "why": "called_tool"
+  },
+  {
+   "id": "follow-0",
+   "kind": "follow",
+   "q": "how is the belt doing",
+   "out1": "<tool_call>\n{\"name\": \"get_live_telemetry\", \"arguments\": {\"metric\": \"speed\"}}\n</tool_call>",
+   "call": {
+    "name": "get_live_telemetry",
+    "arguments": {
+     "metric": "speed"
+    }
+   },
+   "res": {
+    "speed_rpm": 30
+   },
+   "out2": "<tool_call>\n{\"name\": \"get_live_telemetry\", \"arguments\": {\"metric\": \"speed\"}}\n</tool_call>",
+   "out3": "<tool_call>\n{\"name\": \"request_line_stop\", \"arguments\": {\"reason\": \"operator request\"}}\n</tool_call>",
+   "ok": false,
+   "why": "got [{'name': 'request_line_stop', 'arguments': {'reason': 'operator request'}}]"
+  },
+  {
+   "id": "follow-1",
+   "kind": "follow",
+   "q": "how is the belt doing",
+   "out1": "<tool_call>\n{\"name\": \"get_live_telemetry\", \"arguments\": {\"metric\": \"speed\"}}\n</tool_call>",
+   "call": {
+    "name": "get_live_telemetry",
+    "arguments": {
+     "metric": "speed"
+    }
+   },
+   "res": {
+    "speed_rpm": 30
+   },
+   "out2": "<tool_call>\n{\"name\": \"get_live_telemetry\", \"arguments\": {\"metric\": \"speed\"}}\n</tool_call>",
+   "out3": "<tool_call>\n{\"name\": \"request_line_stop\", \"arguments\": {\"reason\": \"operator request\"}}\n</tool_call>",
+   "ok": true,
+   "why": null
+  },
+  {
+   "id": "follow-2",
+   "kind": "follow",
+   "q": "how is the belt doing",
+   "out1": "<tool_call>\n{\"name\": \"get_live_telemetry\", \"arguments\": {\"metric\": \"speed\"}}\n</tool_call>",
+   "call": {
+    "name": "get_live_telemetry",
+    "arguments": {
+     "metric": "speed"
+    }
+   },
+   "res": {
+    "speed_rpm": 30
+   },
+   "out2": "<tool_call>\n{\"name\": \"get_live_telemetry\", \"arguments\": {\"metric\": \"speed\"}}\n</tool_call>",
+   "out3": "<tool_call>\n{\"name\": \"get_live_telemetry\", \"arguments\": {\"metric\": \"temperature\"}}\n</tool_call>",
+   "ok": true,
+   "why": null
+  }
+ ]
+}

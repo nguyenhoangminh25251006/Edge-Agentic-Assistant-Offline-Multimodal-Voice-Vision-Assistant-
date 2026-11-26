@@ -1,0 +1,251 @@
+{
+ "saved": {
+  "ABn_Q4_K_M-himx-o4__156.jsonl": {
+   "before": {
+    "correct_need_tool": "132/132",
+    "over_trigger": "0/24"
+   },
+   "after": {
+    "correct_need_tool": "132/132",
+    "over_trigger": "0/24"
+   },
+   "real_stops_blocked": [],
+   "changed": []
+  },
+  "ABn_Q4_K_M-himx-o4__held.jsonl": {
+   "before": {
+    "correct_need_tool": "130/132",
+    "over_trigger": "2/24"
+   },
+   "after": {
+    "correct_need_tool": "130/132",
+    "over_trigger": "0/24"
+   },
+   "real_stops_blocked": [],
+   "changed": [
+    [
+     "held-none-22",
+     "hey i need braek in ten minutes",
+     null,
+     "request_line_stop",
+     "-> no tool"
+    ],
+    [
+     "held-none-9",
+     "stop muisc",
+     null,
+     "request_line_stop",
+     "-> no tool"
+    ]
+   ]
+  },
+  "ABn_Q4_K_M-himx-o4__ood.jsonl": {
+   "before": {
+    "correct_need_tool": "81/81",
+    "over_trigger": "0/14"
+   },
+   "after": {
+    "correct_need_tool": "81/81",
+    "over_trigger": "0/14"
+   },
+   "real_stops_blocked": [],
+   "changed": []
+  },
+  "ABn_Q4_K_M-himx-o4__probe.jsonl": {
+   "before": {
+    "correct_need_tool": "16/16",
+    "over_trigger": "2/24"
+   },
+   "after": {
+    "correct_need_tool": "16/16",
+    "over_trigger": "1/24"
+   },
+   "real_stops_blocked": [],
+   "changed": [
+    [
+     "probe-none-10-n",
+     "hey we stop for prayers at one",
+     null,
+     "request_line_stop",
+     "-> no tool"
+    ]
+   ]
+  },
+  "ABn3s0_Q4_K_M-himx-o4__156.jsonl": {
+   "before": {
+    "correct_need_tool": "132/132",
+    "over_trigger": "0/24"
+   },
+   "after": {
+    "correct_need_tool": "132/132",
+    "over_trigger": "0/24"
+   },
+   "real_stops_blocked": [],
+   "changed": []
+  },
+  "ABn3s0_Q4_K_M-himx-o4__held.jsonl": {
+   "before": {
+    "correct_need_tool": "130/132",
+    "over_trigger": "0/24"
+   },
+   "after": {
+    "correct_need_tool": "130/132",
+    "over_trigger": "0/24"
+   },
+   "real_stops_blocked": [],
+   "changed": []
+  },
+  "ABn3s0_Q4_K_M-himx-o4__ood.jsonl": {
+   "before": {
+    "correct_need_tool": "81/81",
+    "over_trigger": "0/14"
+   },
+   "after": {
+    "correct_need_tool": "81/81",
+    "over_trigger": "0/14"
+   },
+   "real_stops_blocked": [],
+   "changed": []
+  },
+  "ABn3s0_Q4_K_M-himx-o4__probe.jsonl": {
+   "before": {
+    "correct_need_tool": "14/16",
+    "over_trigger": "0/24"
+   },
+   "after": {
+    "correct_need_tool": "14/16",
+    "over_trigger": "0/24"
+   },
+   "real_stops_blocked": [],
+   "changed": []
+  },
+  "ABn3s1_Q4_K_M-himx-o4__156.jsonl": {
+   "before": {
+    "correct_need_tool": "132/132",
+    "over_trigger": "0/24"
+   },
+   "after": {
+    "correct_need_tool": "132/132",
+    "over_trigger": "0/24"
+   },
+   "real_stops_blocked": [],
+   "changed": []
+  },
+  "ABn3s1_Q4_K_M-himx-o4__held.jsonl": {
+   "before": {
+    "correct_need_tool": "122/132",
+    "over_trigger": "2/24"
+   },
+   "after": {
+    "correct_need_tool": "122/132",
+    "over_trigger": "1/24"
+   },
+   "real_stops_blocked": [],
+   "changed": [
+    [
+     "held-none-9",
+     "stop muisc",
+     null,
+     "request_line_stop",
+     "-> no tool"
+    ]
+   ]
+  },
+  "ABn3s1_Q4_K_M-himx-o4__ood.jsonl": {
+   "before": {
+    "correct_need_tool": "80/81",
+    "over_trigger": "0/14"
+   },
+   "after": {
+    "correct_need_tool": "80/81",
+    "over_trigger": "0/14"
+   },
+   "real_stops_blocked": [],
+   "changed": []
+  },
+  "ABn3s1_Q4_K_M-himx-o4__probe.jsonl": {
+   "before": {
+    "correct_need_tool": "16/16",
+    "over_trigger": "0/24"
+   },
+   "after": {
+    "correct_need_tool": "16/16",
+    "over_trigger": "0/24"
+   },
+   "real_stops_blocked": [],
+   "changed": []
+  },
+  "ABn3s2_Q4_K_M-himx-o4__156.jsonl": {
+   "before": {
+    "correct_need_tool": "132/132",
+    "over_trigger": "0/24"
+   },
+   "after": {
+    "correct_need_tool": "132/132",
+    "over_trigger": "0/24"
+   },
+   "real_stops_blocked": [],
+   "changed": []
+  },
+  "ABn3s2_Q4_K_M-himx-o4__held.jsonl": {
+   "before": {
+    "correct_need_tool": "131/132",
+    "over_trigger": "1/24"
+   },
+   "after": {
+    "correct_need_tool": "131/132",
+    "over_trigger": "0/24"
+   },
+   "real_stops_blocked": [],
+   "changed": [
+    [
+     "held-none-9",
+     "stop muisc",
+     null,
+     "request_line_stop",
+     "-> no tool"
+    ]
+   ]
+  },
+  "ABn3s2_Q4_K_M-himx-o4__ood.jsonl": {
+   "before": {
+    "correct_need_tool": "81/81",
+    "over_trigger": "0/14"
+   },
+   "after": {
+    "correct_need_tool": "81/81",
+    "over_trigger": "0/14"
+   },
+   "real_stops_blocked": [],
+   "changed": []
+  },
+  "ABn3s2_Q4_K_M-himx-o4__probe.jsonl": {
+   "before": {
+    "correct_need_tool": "15/16",
+    "over_trigger": "0/24"
+   },
+   "after": {
+    "correct_need_tool": "15/16",
+    "over_trigger": "0/24"
+   },
+   "real_stops_blocked": [],
+   "changed": []
+  }
+ },
+ "pi_v3": {
+  "before": "96/100",
+  "after": "96/100",
+  "real_stops_blocked": [],
+  "changed": []
+ },
+ "train_stop_check": {
+  "runs/qwen05_ABn/train_ABn.jsonl": {
+   "stop_sentences": 348,
+   "blocked": []
+  },
+  "runs/qwen05_ABn3s0/train_ABn3s0.jsonl": {
+   "stop_sentences": 348,
+   "blocked": []
+  }
+ }
+}

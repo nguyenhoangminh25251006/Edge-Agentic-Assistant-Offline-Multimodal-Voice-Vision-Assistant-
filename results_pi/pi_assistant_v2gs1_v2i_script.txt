@@ -1,0 +1,56 @@
+frequency(48)=1400000000
+temp=34.9'C
+starting llama-server (warm-up ~40 s on Pi 3B)...
+assistant: Hello! I'm here to monitor and control the conveyor. How can I assist you with it today?
+ready (warm-up 37.7 s). Type a message, /help for commands.
+
+> assistant: Hi, I'm here to monitor and control the conveyor. How can I assist you with it today?
+   (first word 1.2 s, done 6.2 s | KV depth 321)
+> (sensor scenario = both)
+> [say] One moment, checking.   (at 3.9 s)
+[tool] get_live_telemetry({"metric": "all"}) -> {"speed_rpm":30,"motor_current_ma":1850,"motor_temp_c":68.0,"product_count":412,"alerts":["temperature high","current high"]}
+assistant: The motor temperature is high at 68.0 C, and the current is also high at 1850 mA. Please check the motor and consider reducing the belt speed to lower the load.
+   (filler at 3.9 s | report first word at 15.5 s | done 25.6 s | report prompt tokens 58 | KV depth 478)
+> [say] One moment, checking.   (at 2.9 s)
+[tool] request_set_speed({"target_speed_rpm": 20}) -> {"ok":true,"speed_rpm":20}
+assistant: The belt speed has been set to 20 rpm.
+   (filler at 2.9 s | report first word at 12.5 s | done 15.7 s | report prompt tokens 29 | KV depth 569)
+> [say] One moment, checking.   (at 2.7 s)
+[tool] get_live_telemetry({"metric": "all"}) -> {"speed_rpm":20,"motor_current_ma":1850,"motor_temp_c":68.0,"product_count":412,"alerts":["temperature high","current high"]}
+assistant: The motor temperature is high at 68.0 C, and the current is also high at 1850 mA. Please check the motor and consider reducing the belt speed to lower the load.
+   (filler at 2.7 s | report first word at 15.4 s | done 26.4 s | report prompt tokens 58 | KV depth 713)
+> [say] One moment, checking.   (at 2.8 s)
+[tool] get_last_stop_reason({}) -> {"time":"10:42","reason":"jam detected","evidence":"motor current spiked to 2900 mA"}
+assistant: The belt stopped at 10:42 due to a jam. The motor current spiked to 2900 mA. Please check the belt for obstructions and ensure the motor is functioning properly.
+   (filler at 2.8 s | report first word at 12.5 s | done 24.5 s | report prompt tokens 51 | KV depth 840)
+> (history reset: too long, KV depth 840)
+[say] One moment, checking.   (at 1.7 s)
+[tool] query_blackbox_logs({"target_metric": "all_events", "lookback_minutes": 60}) -> {"window_minutes":60,"events":[{"time":"10:42","event":"jam detected"},{"time":"10:47","event":"jam cleared"}]}
+assistant: The last hour had 2 events: one jam detected at 10:42 and one cleared at 10:47. Everything looks normal.
+   (filler at 1.7 s | report first word at 15.2 s | done 23.1 s | report prompt tokens 53 | KV depth 423)
+> (history cleared)
+> (sensor scenario = normal)
+> (machine state = JAMMED)
+> [say] One moment, checking.   (at 2.4 s)
+[tool] request_line_restart({"target_speed_rpm": 30, "reason": "operator request"}) -> {"ok":false,"error":"rejected by safety arbiter: line is JAMMED, clear and acknowledge the alarm first"}
+assistant: Line is jammed. Please clear the jam first.
+   (filler at 2.4 s | report first word at 14.5 s | done 17.2 s | report prompt tokens 43 | KV depth 394)
+> [say] One moment, checking.   (at 2.7 s)
+[tool] acknowledge_alarm({}) -> {"ok":true}
+assistant: Acknowledged alarm.
+   (filler at 2.7 s | report first word at 8.3 s | done 9.3 s | report prompt tokens 27 | KV depth 460)
+> [say] One moment, checking.   (at 3.0 s)
+[tool] request_line_restart({"target_speed_rpm": 30, "reason": "operator request"}) -> {"ok":true,"speed_rpm":30}
+assistant: Line restarted at 30 rpm.
+   (filler at 3.0 s | report first word at 14.1 s | done 16.2 s | report prompt tokens 29 | KV depth 555)
+> [say] One moment, checking.   (at 2.7 s)
+[tool] get_live_telemetry({"metric": "all"}) -> {"speed_rpm":30,"motor_current_ma":1200,"motor_temp_c":40.0,"product_count":412}
+assistant: Everything looks normal. Speed is 30 rpm, motor current is 1200 mA, motor temperature is 40.0 C, and product count is 412. No action needed.
+   (filler at 2.7 s | report first word at 14.4 s | done 26.0 s | report prompt tokens 50 | KV depth 693)
+> assistant: I can't write poems, but I can help with conveyor tasks. How can I assist with the belt today?
+   (first word 3.0 s, done 9.0 s | KV depth 740)
+> [guard] danger_force_stop: belt stopped at 0.00 s (before the model) -> {"ok":true}
+assistant: Stopping the belt now. Please check the person and use the e-stop if needed.
+> bye
+frequency(48)=1400000000
+temp=62.3'C

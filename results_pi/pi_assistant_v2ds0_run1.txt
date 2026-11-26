@@ -1,0 +1,21 @@
+frequency(48)=1400000000
+starting llama-server (warm-up ~40 s on Pi 3B)...
+assistant: Hello! I can help with conveyor speed, stopping, restarting, and more. How can I assist you with the conveyor today?
+ready (warm-up 40.3 s). Type a message, /help for commands.
+
+> assistant: Hello! I can help with conveyor speed, stopping, restarting, and more. How can I assist you with the conveyor today?
+   (first word 1.7 s, done 7.5 s)
+> (sensor scenario = both)
+> [say] One moment, checking.   (at 8.5 s)
+[tool] get_live_telemetry({"metric": "all"}) -> {"speed_rpm": 30, "motor_current_ma": 1850, "motor_temp_c": 68.0, "product_count": 412, "alerts": ["temperature high", "current high"]}
+assistant: The belt is running at a normal speed, but the motor temperature is high at 68.0 C. Please check the motor.
+   (filler at 8.5 s | report first word at 23.1 s | done 30.2 s | report prompt tokens 68)
+> [say] One moment, checking.   (at 9.3 s)
+[tool] request_set_speed({"target_speed_rpm": 20}) -> {"ok": true, "speed_rpm": 20}
+assistant: The belt is now running at 20 rpm. It looks normal.
+   (filler at 9.3 s | report first word at 21.2 s | done 25.4 s | report prompt tokens 31)
+> assistant: The belt is running at 30 rpm, which is normal. No action needed.
+   (first word 10.2 s, done 15.5 s)
+> assistant: I can't write poems, but I can help with the conveyor. How can I assist with the belt today?
+   (first word 11.5 s, done 18.5 s)
+> bye

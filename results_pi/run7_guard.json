@@ -1,0 +1,20 @@
+{
+ "Q3cq8": {
+  "before": "98/100",
+  "after": "100/100",
+  "changed": [
+   [
+    "I need a break in ten minutes.",
+    null,
+    "request_line_stop",
+    "stop_off_topic",
+    true
+   ]
+  ]
+ },
+ "ABn": {
+  "before": "96/100",
+  "after": "96/100",
+  "changed": []
+ }
+}

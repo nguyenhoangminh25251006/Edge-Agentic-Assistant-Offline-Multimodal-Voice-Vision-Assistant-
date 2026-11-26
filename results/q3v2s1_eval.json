@@ -1,0 +1,61 @@
+{
+ "ood_excluded": [
+  "ood-get_last_stop_reason-17-c",
+  "ood-get_last_stop_reason-17-n",
+  "ood-none-50-c",
+  "ood-none-50-n",
+  "ood-request_set_speed-35-c",
+  "ood-request_set_speed-35-n",
+  "ood-trigger_audio_alarm-8-c",
+  "ood-trigger_audio_alarm-9-c",
+  "ood-trigger_audio_alarm-9-n"
+ ],
+ "table": {
+  "Q3v2s1 Q4_K_M-himx-o4": {
+   "ood": {
+    "n": 95,
+    "2_tool_select": 1.0,
+    "3_end2end": 1.0,
+    "1_over_trigger": 0.0,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 0.0714,
+    "errors": 0,
+    "clean_end2end": 1.0,
+    "noisy_end2end": 1.0
+   },
+   "156": {
+    "n": 156,
+    "2_tool_select": 1.0,
+    "3_end2end": 1.0,
+    "1_over_trigger": 0.0,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 0.0417,
+    "errors": 0,
+    "clean_end2end": 1.0,
+    "noisy_end2end": 1.0
+   },
+   "held": {
+    "n": 156,
+    "2_tool_select": 0.9621,
+    "3_end2end": 0.9621,
+    "1_over_trigger": 0.3333,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 0.1667,
+    "errors": 0,
+    "clean_end2end": 0.9683,
+    "noisy_end2end": 0.9565
+   },
+   "probe": {
+    "n": 40,
+    "2_tool_select": 1.0,
+    "3_end2end": 1.0,
+    "1_over_trigger": 0.1667,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 0.0,
+    "errors": 0,
+    "clean_end2end": 1.0,
+    "noisy_end2end": 1.0
+   }
+  }
+ }
+}

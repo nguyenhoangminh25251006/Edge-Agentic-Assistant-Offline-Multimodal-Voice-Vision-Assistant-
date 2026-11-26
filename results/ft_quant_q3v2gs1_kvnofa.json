@@ -1,0 +1,53 @@
+{
+ "ood_n": 95,
+ "table": {
+  "Q4_K_M-himx-o4": {
+   "ood": {
+    "n": 95,
+    "2_tool_select": 0.9753,
+    "3_end2end": 0.9753,
+    "1_over_trigger": 0.0,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 0.1429,
+    "errors": 0,
+    "clean_end2end": 0.975,
+    "noisy_end2end": 0.9756
+   },
+   "156": {
+    "n": 156,
+    "2_tool_select": 0.9848,
+    "3_end2end": 0.9848,
+    "1_over_trigger": 0.0,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 0.0833,
+    "errors": 0,
+    "clean_end2end": 1.0,
+    "noisy_end2end": 0.9697
+   },
+   "held": {
+    "n": 156,
+    "2_tool_select": 0.9924,
+    "3_end2end": 0.9773,
+    "1_over_trigger": 0.2083,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 0.2083,
+    "errors": 0,
+    "clean_end2end": 1.0,
+    "noisy_end2end": 0.9565
+   },
+   "probe": {
+    "n": 40,
+    "2_tool_select": 1.0,
+    "3_end2end": 1.0,
+    "1_over_trigger": 0.25,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 0.0833,
+    "errors": 0,
+    "clean_end2end": 1.0,
+    "noisy_end2end": 1.0
+   },
+   "file_mib": 340.1
+  }
+ },
+ "server_extra": "-fa off -ctk q8_0 -ctv f16 --chat-template-file qwen3_cachefix.jinja"
+}

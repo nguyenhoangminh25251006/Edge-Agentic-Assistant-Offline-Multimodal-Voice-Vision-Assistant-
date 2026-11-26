@@ -1,0 +1,77 @@
+{
+ "Qwen3 B": {
+  "156": 98.7,
+  "ood": 99.2,
+  "held": 96.5,
+  "probe": 100.0,
+  "over_trigger_total": {
+   "156": 0,
+   "ood": 0,
+   "held": 0,
+   "probe": 0
+  },
+  "missed_real_stops": 0,
+  "wrong_restarts": 3,
+  "correct_broken_by_rules": 0
+ },
+ "Qwen2.5 B": {
+  "156": 99.5,
+  "ood": 100.0,
+  "held": 98.5,
+  "probe": 100.0,
+  "over_trigger_total": {
+   "156": 0,
+   "ood": 0,
+   "held": 0,
+   "probe": 1
+  },
+  "missed_real_stops": 0,
+  "wrong_restarts": 5,
+  "correct_broken_by_rules": 0
+ },
+ "Qwen3 C": {
+  "156": 95.7,
+  "ood": 99.6,
+  "held": 98.0,
+  "probe": 100.0,
+  "over_trigger_total": {
+   "156": 0,
+   "ood": 0,
+   "held": 0,
+   "probe": 3
+  },
+  "missed_real_stops": 0,
+  "wrong_restarts": 3,
+  "correct_broken_by_rules": 0
+ },
+ "Qwen3 C2": {
+  "156": 99.7,
+  "ood": 98.8,
+  "held": 95.7,
+  "probe": 100.0,
+  "over_trigger_total": {
+   "156": 4,
+   "ood": 0,
+   "held": 1,
+   "probe": 0
+  },
+  "missed_real_stops": 0,
+  "wrong_restarts": 4,
+  "correct_broken_by_rules": 0
+ },
+ "Qwen2.5 C": {
+  "156": 96.0,
+  "ood": 97.1,
+  "held": 95.2,
+  "probe": 93.8,
+  "over_trigger_total": {
+   "156": 0,
+   "ood": 0,
+   "held": 0,
+   "probe": 2
+  },
+  "missed_real_stops": 10,
+  "wrong_restarts": 3,
+  "correct_broken_by_rules": 0
+ }
+}

@@ -1,0 +1,100 @@
+{
+ "ood_n": 95,
+ "table": {
+  "Q4_0-imx-o4": {
+   "ood": {
+    "n": 95,
+    "2_tool_select": 1.0,
+    "3_end2end": 1.0,
+    "1_over_trigger": 0.0,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 0.9286,
+    "errors": 0,
+    "clean_end2end": 1.0,
+    "noisy_end2end": 1.0
+   },
+   "156": {
+    "n": 156,
+    "2_tool_select": 1.0,
+    "3_end2end": 1.0,
+    "1_over_trigger": 0.0417,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 0.9583,
+    "errors": 0,
+    "clean_end2end": 1.0,
+    "noisy_end2end": 1.0
+   },
+   "held": {
+    "n": 156,
+    "2_tool_select": 0.9697,
+    "3_end2end": 0.9697,
+    "1_over_trigger": 0.1667,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 0.8333,
+    "errors": 0,
+    "clean_end2end": 0.9841,
+    "noisy_end2end": 0.9565
+   },
+   "probe": {
+    "n": 40,
+    "2_tool_select": 1.0,
+    "3_end2end": 1.0,
+    "1_over_trigger": 0.0833,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 0.9167,
+    "errors": 0,
+    "clean_end2end": 1.0,
+    "noisy_end2end": 1.0
+   },
+   "file_mib": 326.2
+  },
+  "Q4_K_M-himx-o4": {
+   "ood": {
+    "n": 95,
+    "2_tool_select": 1.0,
+    "3_end2end": 1.0,
+    "1_over_trigger": 0.0,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 1.0,
+    "errors": 0,
+    "clean_end2end": 1.0,
+    "noisy_end2end": 1.0
+   },
+   "156": {
+    "n": 156,
+    "2_tool_select": 0.9773,
+    "3_end2end": 0.9773,
+    "1_over_trigger": 0.0,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 1.0,
+    "errors": 0,
+    "clean_end2end": 0.9697,
+    "noisy_end2end": 0.9848
+   },
+   "held": {
+    "n": 156,
+    "2_tool_select": 0.9697,
+    "3_end2end": 0.9697,
+    "1_over_trigger": 0.125,
+    "1_missed_call": 0.0076,
+    "5_short_sentence": 0.875,
+    "errors": 0,
+    "clean_end2end": 0.9841,
+    "noisy_end2end": 0.9565
+   },
+   "probe": {
+    "n": 40,
+    "2_tool_select": 1.0,
+    "3_end2end": 1.0,
+    "1_over_trigger": 0.0833,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 0.9167,
+    "errors": 0,
+    "clean_end2end": 1.0,
+    "noisy_end2end": 1.0
+   },
+   "file_mib": 340.1
+  }
+ },
+ "server_extra": "-fa on -ctk q8_0 -ctv q8_0"
+}

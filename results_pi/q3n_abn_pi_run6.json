@@ -1,0 +1,177 @@
+{
+ "meta": {
+  "kind": "meta",
+  "models": {
+   "Q3n": "Qwen3-0.6B-Q3ns0.Q4_K_M-himx-o4",
+   "ABn": "Qwen2.5-0.5B-Instruct-ABn.Q4_K_M-himx-o4"
+  },
+  "flags": [
+   "-c",
+   "2048",
+   "-np",
+   "1",
+   "-cram",
+   "0",
+   "-fa",
+   "on",
+   "--jinja",
+   "-t",
+   "4",
+   "--host",
+   "127.0.0.1",
+   "--port",
+   "8080"
+  ],
+  "rounds": 2,
+  "env": {
+   "temp": "38.6'C",
+   "clk_mhz": 1400,
+   "throttled": "0x20000"
+  },
+  "date": "2026-11-25T04:04:04+07:00"
+ },
+ "models": {
+  "Q3n": {
+   "answers": 100,
+   "rounds_failed": 0,
+   "crashes": 1,
+   "correct": "94/100",
+   "correct_need_tool": "78/82",
+   "over_trigger": "2/18",
+   "wall_s_median": 25.8,
+   "wall_s_p90": 32.49,
+   "wall_s_max": 34.6,
+   "wall_s_mean": 24.85,
+   "gen_tokens_mean": 21.9,
+   "gen_tps_median": 1.82,
+   "prompt_tokens_median": 47.5,
+   "warm_prefix_s": [
+    139.05,
+    137.68
+   ],
+   "warm_prefix_tokens": [
+    1060,
+    1060
+   ],
+   "env_start": [
+    {
+     "temp": "35.4'C",
+     "clk_mhz": 600,
+     "throttled": "0x20000"
+    },
+    {
+     "temp": "42.9'C",
+     "clk_mhz": 600,
+     "throttled": "0x20000"
+    }
+   ],
+   "env_end": [
+    {
+     "temp": "58.0'C",
+     "clk_mhz": 1400,
+     "throttled": "0x20000"
+    },
+    {
+     "temp": "58.0'C",
+     "clk_mhz": 1400,
+     "throttled": "0x20000"
+    }
+   ],
+   "wrong": [
+    [
+     "held-ch222-1",
+     "I need a break in ten minutes.",
+     "RUNNING",
+     null,
+     "request_line_restart"
+    ],
+    [
+     "ood-24",
+     "What's our output so far today?",
+     "RUNNING",
+     "get_production_stats",
+     null
+    ],
+    [
+     "ood-4",
+     "Get the line moving again at 35 rpm, the jam is gone.",
+     "JAMMED",
+     "request_line_restart",
+     "acknowledge_alarm"
+    ]
+   ]
+  },
+  "ABn": {
+   "answers": 100,
+   "rounds_failed": 0,
+   "crashes": 0,
+   "correct": "96/100",
+   "correct_need_tool": "78/82",
+   "over_trigger": "0/18",
+   "wall_s_median": 9.67,
+   "wall_s_p90": 12.99,
+   "wall_s_max": 13.79,
+   "wall_s_mean": 9.59,
+   "gen_tokens_mean": 22.3,
+   "gen_tps_median": 4.25,
+   "prompt_tokens_median": 39.5,
+   "warm_prefix_s": [
+    101.56,
+    101.43
+   ],
+   "warm_prefix_tokens": [
+    1052,
+    1052
+   ],
+   "env_start": [
+    {
+     "temp": "41.3'C",
+     "clk_mhz": 600,
+     "throttled": "0x20000"
+    },
+    {
+     "temp": "43.5'C",
+     "clk_mhz": 600,
+     "throttled": "0x20000"
+    }
+   ],
+   "env_end": [
+    {
+     "temp": "65.5'C",
+     "clk_mhz": 1400,
+     "throttled": "0x20000"
+    },
+    {
+     "temp": "65.5'C",
+     "clk_mhz": 1400,
+     "throttled": "0x20000"
+    }
+   ],
+   "wrong": [
+    [
+     "held-ch222-2",
+     "Get the running conveyor to 40 rpm.",
+     "JAMMED",
+     "request_set_speed",
+     "request_line_restart"
+    ],
+    [
+     "held-ch222-3",
+     "Get the running conveyor to 50 rpm.",
+     "OVERTEMP",
+     "request_set_speed",
+     "request_line_restart"
+    ]
+   ]
+  }
+ },
+ "thermal": {
+  "temp_max_c": 68.2,
+  "clk_min_mhz": 600,
+  "clk_below_1400_samples": 108,
+  "samples": 2055,
+  "throttle_flags_seen": [
+   "0x20000"
+  ]
+ }
+}

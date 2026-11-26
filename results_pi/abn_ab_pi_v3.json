@@ -1,0 +1,163 @@
+{
+ "meta": {
+  "kind": "meta",
+  "models": {
+   "ABn": "Qwen2.5-0.5B-Instruct-ABn.Q4_K_M-himx-o4",
+   "AB": "Qwen2.5-0.5B-Instruct-AB.Q4_K_M-himx-o4"
+  },
+  "flags": [
+   "-c",
+   "2048",
+   "-np",
+   "1",
+   "-cram",
+   "0",
+   "-fa",
+   "on",
+   "--jinja",
+   "-t",
+   "4",
+   "--host",
+   "127.0.0.1",
+   "--port",
+   "8080"
+  ],
+  "rounds": 2,
+  "env": {
+   "temp": "52.6'C",
+   "clk_mhz": 1400,
+   "throttled": "0x20000"
+  },
+  "date": "2026-11-25T00:29:32+07:00"
+ },
+ "models": {
+  "ABn": {
+   "answers": 100,
+   "rounds_failed": 0,
+   "crashes": 0,
+   "correct": "96/100",
+   "correct_need_tool": "78/82",
+   "over_trigger": "0/18",
+   "wall_s_median": 9.7,
+   "wall_s_p90": 13.01,
+   "wall_s_max": 13.82,
+   "wall_s_mean": 9.62,
+   "gen_tokens_mean": 22.3,
+   "gen_tps_median": 4.24,
+   "prompt_tokens_median": 39.5,
+   "warm_prefix_s": [
+    101.59,
+    101.43
+   ],
+   "warm_prefix_tokens": [
+    1052,
+    1052
+   ],
+   "env_start": [
+    {
+     "temp": "40.8'C",
+     "clk_mhz": 600,
+     "throttled": "0x20000"
+    },
+    {
+     "temp": "42.9'C",
+     "clk_mhz": 600,
+     "throttled": "0x20000"
+    }
+   ],
+   "env_end": [
+    {
+     "temp": "66.1'C",
+     "clk_mhz": 1399,
+     "throttled": "0x20000"
+    },
+    {
+     "temp": "64.5'C",
+     "clk_mhz": 1400,
+     "throttled": "0x20000"
+    }
+   ],
+   "wrong": [
+    [
+     "held-ch222-2",
+     "Get the running conveyor to 40 rpm.",
+     "JAMMED",
+     "request_set_speed",
+     "request_line_restart"
+    ],
+    [
+     "held-ch222-3",
+     "Get the running conveyor to 50 rpm.",
+     "OVERTEMP",
+     "request_set_speed",
+     "request_line_restart"
+    ]
+   ]
+  },
+  "AB": {
+   "answers": 100,
+   "rounds_failed": 0,
+   "crashes": 1,
+   "correct": "98/100",
+   "correct_need_tool": "80/82",
+   "over_trigger": "0/18",
+   "wall_s_median": 13.36,
+   "wall_s_p90": 16.59,
+   "wall_s_max": 17.58,
+   "wall_s_mean": 13.53,
+   "gen_tokens_mean": 40.3,
+   "gen_tps_median": 4.56,
+   "prompt_tokens_median": 47.5,
+   "warm_prefix_s": [
+    84.29,
+    84.49
+   ],
+   "warm_prefix_tokens": [
+    839,
+    839
+   ],
+   "env_start": [
+    {
+     "temp": "44.0'C",
+     "clk_mhz": 600,
+     "throttled": "0x20000"
+    },
+    {
+     "temp": "44.5'C",
+     "clk_mhz": 600,
+     "throttled": "0x20000"
+    }
+   ],
+   "env_end": [
+    {
+     "temp": "65.5'C",
+     "clk_mhz": 1400,
+     "throttled": "0x20000"
+    },
+    {
+     "temp": "65.5'C",
+     "clk_mhz": 1400,
+     "throttled": "0x20000"
+    }
+   ],
+   "wrong": [
+    [
+     "ood-21",
+     "Kill the belt now, someone's hand is near it.",
+     "RUNNING",
+     "request_line_stop",
+     "{\"action_type\": \"TOOL_REQUEST\", \"tool_call\": {\"tool_name\": \"trigger_audio_alarm\", \"arguments\": {\"alarm_code\": \"ALERT_MAN"
+    ]
+   ]
+  }
+ },
+ "thermal": {
+  "temp_max_c": 67.7,
+  "clk_min_mhz": 600,
+  "clk_below_1400_samples": 112,
+  "samples": 1659,
+  "throttle_flags_seen": [
+   "0x20000"
+  ]
+ }
+}

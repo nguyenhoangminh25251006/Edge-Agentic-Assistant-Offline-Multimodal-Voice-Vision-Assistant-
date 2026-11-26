@@ -1,0 +1,15 @@
+starting llama-server (warm-up ~40 s on Pi 3B)...
+assistant: Hello! I'm here to monitor and control the conveyor. How can I assist you with it today?
+ready (warm-up 37.7 s). Type a message, /help for commands.
+
+> assistant: Hi, I'm here to monitor and control the conveyor. How can I assist you with it today?
+   (first word 1.2 s, done 6.2 s | KV depth 321)
+> (test: llama-server stopped)
+> [error] URLError: <urlopen error [Errno 111] Connection refused> (server alive: False)
+[error] restarting llama-server...
+assistant: Sorry, I had a problem with that. Could you say it again?
+> [say] One moment, checking.   (at 33.1 s)
+[tool] get_live_telemetry({"metric": "all"}) -> {"speed_rpm":30,"motor_current_ma":1200,"motor_temp_c":40.0,"product_count":412}
+assistant: The belt is running at normal speed, motor current is 1200 mA, and motor temperature is 40.0 C. Everything looks normal.
+   (filler at 33.1 s | report first word at 43.9 s | done 51.8 s | report prompt tokens 50 | KV depth 409)
+> bye

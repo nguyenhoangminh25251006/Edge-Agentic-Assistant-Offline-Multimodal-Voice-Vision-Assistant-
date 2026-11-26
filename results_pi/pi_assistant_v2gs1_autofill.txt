@@ -1,0 +1,31 @@
+frequency(48)=1400000000
+temp=34.9'C
+starting llama-server (warm-up ~40 s on Pi 3B)...
+assistant: Hello! I'm here to monitor and control the conveyor. How can I assist you with it today?
+ready (warm-up 37.7 s). Type a message, /help for commands.
+
+> assistant: Hi, I'm here to monitor and control the conveyor. How can I assist you with it today?
+   (first word 1.2 s, done 6.2 s | KV depth 321)
+> (sensor scenario = both)
+> [say] One moment, checking.   (at 3.9 s)
+[tool] get_live_telemetry({"metric": "all"}) -> {"speed_rpm":30,"motor_current_ma":1850,"motor_temp_c":68.0,"product_count":412,"alerts":["temperature high","current high"]}
+assistant: The motor temperature is high at 68.0 C, and the current is also high at 1850 mA. Please check the motor and consider reducing the belt speed to lower the load.
+   (filler at 3.9 s | report first word at 15.5 s | done 25.6 s | report prompt tokens 58 | KV depth 478)
+> [say] One moment, checking.   (at 2.9 s)
+[tool] request_set_speed({"target_speed_rpm": 20}) -> {"ok":true,"speed_rpm":20}
+assistant: The belt speed has been set to 20 rpm.
+   (filler at 2.9 s | report first word at 12.5 s | done 15.7 s | report prompt tokens 29 | KV depth 569)
+> [say] One moment, checking.   (at 2.7 s)
+[tool] get_live_telemetry({"metric": "all"}) -> {"speed_rpm":20,"motor_current_ma":1850,"motor_temp_c":68.0,"product_count":412,"alerts":["temperature high","current high"]}
+assistant: The motor temperature is high at 68.0 C, and the current is also high at 1850 mA. Please check the motor and consider reducing the belt speed to lower the load.
+   (filler at 2.7 s | report first word at 15.4 s | done 26.4 s | report prompt tokens 58 | KV depth 713)
+> [say] One moment, checking.   (at 2.8 s)
+[tool] get_last_stop_reason({}) -> {"time":"10:42","reason":"jam detected","evidence":"motor current spiked to 2900 mA"}
+assistant: The belt stopped at 10:42 due to a jam detected. The motor current spiked to 2900 mA. Please check the motor and belt for any obstructions.
+   (filler at 2.8 s | report first word at 12.5 s | done 23.7 s | report prompt tokens 51 | KV depth 837)
+> (history reset: too long, KV depth 837)
+[say] One moment, checking.   (at 1.7 s)
+[tool] query_blackbox_logs({"target_metric": "all_events", "lookback_minutes": 60}) -> {"window_minutes":60,"events":[{"time":"10:42","event":"jam detected"},{"time":"10:47","event":"jam cleared"}]}
+assistant: The last hour had 2 events: one jam detected at 10:42 and one cleared at 10:47. Everything looks normal.
+   (filler at 1.7 s | report first word at 15.2 s | done 23.2 s | report prompt tokens 53 | KV depth 423)
+> bye

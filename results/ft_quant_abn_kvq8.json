@@ -1,0 +1,476 @@
+{
+ "ood_n": 95,
+ "table": {
+  "Q4_K_M": {
+   "ood": {
+    "n": 95,
+    "2_tool_select": 0.9877,
+    "3_end2end": 0.9877,
+    "1_over_trigger": 0.0,
+    "1_missed_call": 0.0123,
+    "5_short_sentence": 1.0,
+    "errors": 0,
+    "clean_end2end": 0.975,
+    "noisy_end2end": 1.0
+   },
+   "156": {
+    "n": 156,
+    "2_tool_select": 1.0,
+    "3_end2end": 1.0,
+    "1_over_trigger": 0.0,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 1.0,
+    "errors": 0,
+    "clean_end2end": 1.0,
+    "noisy_end2end": 1.0
+   },
+   "held": {
+    "n": 156,
+    "2_tool_select": 1.0,
+    "3_end2end": 0.9924,
+    "1_over_trigger": 0.0833,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 0.9167,
+    "errors": 0,
+    "clean_end2end": 0.9841,
+    "noisy_end2end": 1.0
+   },
+   "probe": {
+    "n": 40,
+    "2_tool_select": 1.0,
+    "3_end2end": 1.0,
+    "1_over_trigger": 0.2083,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 0.7917,
+    "errors": 0,
+    "clean_end2end": 1.0,
+    "noisy_end2end": 1.0
+   },
+   "file_mib": 379.4
+  },
+  "Q4_K_M-o4": {
+   "ood": {
+    "n": 95,
+    "2_tool_select": 1.0,
+    "3_end2end": 1.0,
+    "1_over_trigger": 0.0,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 1.0,
+    "errors": 0,
+    "clean_end2end": 1.0,
+    "noisy_end2end": 1.0
+   },
+   "156": {
+    "n": 156,
+    "2_tool_select": 1.0,
+    "3_end2end": 1.0,
+    "1_over_trigger": 0.0,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 1.0,
+    "errors": 0,
+    "clean_end2end": 1.0,
+    "noisy_end2end": 1.0
+   },
+   "held": {
+    "n": 156,
+    "2_tool_select": 1.0,
+    "3_end2end": 0.9924,
+    "1_over_trigger": 0.0833,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 0.9167,
+    "errors": 0,
+    "clean_end2end": 0.9841,
+    "noisy_end2end": 1.0
+   },
+   "probe": {
+    "n": 40,
+    "2_tool_select": 1.0,
+    "3_end2end": 1.0,
+    "1_over_trigger": 0.2917,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 0.7083,
+    "errors": 0,
+    "clean_end2end": 1.0,
+    "noisy_end2end": 1.0
+   },
+   "file_mib": 314.5
+  },
+  "Q4_K_M-himx": {
+   "ood": {
+    "n": 95,
+    "2_tool_select": 1.0,
+    "3_end2end": 1.0,
+    "1_over_trigger": 0.0,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 1.0,
+    "errors": 0,
+    "clean_end2end": 1.0,
+    "noisy_end2end": 1.0
+   },
+   "156": {
+    "n": 156,
+    "2_tool_select": 1.0,
+    "3_end2end": 1.0,
+    "1_over_trigger": 0.0,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 1.0,
+    "errors": 0,
+    "clean_end2end": 1.0,
+    "noisy_end2end": 1.0
+   },
+   "held": {
+    "n": 156,
+    "2_tool_select": 0.9924,
+    "3_end2end": 0.9848,
+    "1_over_trigger": 0.0833,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 0.9167,
+    "errors": 0,
+    "clean_end2end": 0.9683,
+    "noisy_end2end": 1.0
+   },
+   "probe": {
+    "n": 40,
+    "2_tool_select": 1.0,
+    "3_end2end": 1.0,
+    "1_over_trigger": 0.0833,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 0.9167,
+    "errors": 0,
+    "clean_end2end": 1.0,
+    "noisy_end2end": 1.0
+   },
+   "file_mib": 379.4
+  },
+  "Q4_K_M-himx-o4": {
+   "ood": {
+    "n": 95,
+    "2_tool_select": 0.9877,
+    "3_end2end": 0.9877,
+    "1_over_trigger": 0.0,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 1.0,
+    "errors": 0,
+    "clean_end2end": 0.975,
+    "noisy_end2end": 1.0
+   },
+   "156": {
+    "n": 156,
+    "2_tool_select": 0.9621,
+    "3_end2end": 0.9621,
+    "1_over_trigger": 0.0,
+    "1_missed_call": 0.0379,
+    "5_short_sentence": 1.0,
+    "errors": 0,
+    "clean_end2end": 0.9848,
+    "noisy_end2end": 0.9394
+   },
+   "held": {
+    "n": 156,
+    "2_tool_select": 0.9394,
+    "3_end2end": 0.9394,
+    "1_over_trigger": 0.0833,
+    "1_missed_call": 0.053,
+    "5_short_sentence": 0.9167,
+    "errors": 0,
+    "clean_end2end": 0.9206,
+    "noisy_end2end": 0.9565
+   },
+   "probe": {
+    "n": 40,
+    "2_tool_select": 1.0,
+    "3_end2end": 1.0,
+    "1_over_trigger": 0.125,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 0.875,
+    "errors": 0,
+    "clean_end2end": 1.0,
+    "noisy_end2end": 1.0
+   },
+   "file_mib": 314.5
+  },
+  "IQ4_XS-himx": {
+   "ood": {
+    "n": 95,
+    "2_tool_select": 1.0,
+    "3_end2end": 0.9877,
+    "1_over_trigger": 0.0,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 1.0,
+    "errors": 0,
+    "clean_end2end": 1.0,
+    "noisy_end2end": 0.9756
+   },
+   "156": {
+    "n": 156,
+    "2_tool_select": 1.0,
+    "3_end2end": 1.0,
+    "1_over_trigger": 0.0,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 1.0,
+    "errors": 0,
+    "clean_end2end": 1.0,
+    "noisy_end2end": 1.0
+   },
+   "held": {
+    "n": 156,
+    "2_tool_select": 1.0,
+    "3_end2end": 0.9924,
+    "1_over_trigger": 0.0833,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 0.9167,
+    "errors": 0,
+    "clean_end2end": 0.9841,
+    "noisy_end2end": 1.0
+   },
+   "probe": {
+    "n": 40,
+    "2_tool_select": 1.0,
+    "3_end2end": 1.0,
+    "1_over_trigger": 0.0833,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 0.9167,
+    "errors": 0,
+    "clean_end2end": 1.0,
+    "noisy_end2end": 1.0
+   },
+   "file_mib": 333.2
+  },
+  "IQ4_NL-himx": {
+   "ood": {
+    "n": 95,
+    "2_tool_select": 1.0,
+    "3_end2end": 1.0,
+    "1_over_trigger": 0.0,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 1.0,
+    "errors": 0,
+    "clean_end2end": 1.0,
+    "noisy_end2end": 1.0
+   },
+   "156": {
+    "n": 156,
+    "2_tool_select": 1.0,
+    "3_end2end": 1.0,
+    "1_over_trigger": 0.0,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 1.0,
+    "errors": 0,
+    "clean_end2end": 1.0,
+    "noisy_end2end": 1.0
+   },
+   "held": {
+    "n": 156,
+    "2_tool_select": 1.0,
+    "3_end2end": 0.9924,
+    "1_over_trigger": 0.0833,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 0.9167,
+    "errors": 0,
+    "clean_end2end": 0.9841,
+    "noisy_end2end": 1.0
+   },
+   "probe": {
+    "n": 40,
+    "2_tool_select": 1.0,
+    "3_end2end": 1.0,
+    "1_over_trigger": 0.1667,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 0.8333,
+    "errors": 0,
+    "clean_end2end": 1.0,
+    "noisy_end2end": 1.0
+   },
+   "file_mib": 336.3
+  },
+  "Q4_0-std": {
+   "ood": {
+    "n": 95,
+    "2_tool_select": 1.0,
+    "3_end2end": 1.0,
+    "1_over_trigger": 0.0,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 1.0,
+    "errors": 0,
+    "clean_end2end": 1.0,
+    "noisy_end2end": 1.0
+   },
+   "156": {
+    "n": 156,
+    "2_tool_select": 1.0,
+    "3_end2end": 1.0,
+    "1_over_trigger": 0.0,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 1.0,
+    "errors": 0,
+    "clean_end2end": 1.0,
+    "noisy_end2end": 1.0
+   },
+   "held": {
+    "n": 156,
+    "2_tool_select": 0.9924,
+    "3_end2end": 0.9848,
+    "1_over_trigger": 0.2083,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 0.7917,
+    "errors": 0,
+    "clean_end2end": 1.0,
+    "noisy_end2end": 0.971
+   },
+   "probe": {
+    "n": 40,
+    "2_tool_select": 1.0,
+    "3_end2end": 1.0,
+    "1_over_trigger": 0.4167,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 0.5833,
+    "errors": 0,
+    "clean_end2end": 1.0,
+    "noisy_end2end": 1.0
+   },
+   "file_mib": 335.8
+  },
+  "Q4_0-o4": {
+   "ood": {
+    "n": 95,
+    "2_tool_select": 1.0,
+    "3_end2end": 1.0,
+    "1_over_trigger": 0.0,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 1.0,
+    "errors": 0,
+    "clean_end2end": 1.0,
+    "noisy_end2end": 1.0
+   },
+   "156": {
+    "n": 156,
+    "2_tool_select": 0.9848,
+    "3_end2end": 0.9848,
+    "1_over_trigger": 0.0,
+    "1_missed_call": 0.0152,
+    "5_short_sentence": 1.0,
+    "errors": 0,
+    "clean_end2end": 0.9697,
+    "noisy_end2end": 1.0
+   },
+   "held": {
+    "n": 156,
+    "2_tool_select": 0.9924,
+    "3_end2end": 0.9924,
+    "1_over_trigger": 0.2083,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 0.7917,
+    "errors": 0,
+    "clean_end2end": 1.0,
+    "noisy_end2end": 0.9855
+   },
+   "probe": {
+    "n": 40,
+    "2_tool_select": 1.0,
+    "3_end2end": 1.0,
+    "1_over_trigger": 0.4167,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 0.5833,
+    "errors": 0,
+    "clean_end2end": 1.0,
+    "noisy_end2end": 1.0
+   },
+   "file_mib": 270.9
+  },
+  "Q4_0-imx": {
+   "ood": {
+    "n": 95,
+    "2_tool_select": 1.0,
+    "3_end2end": 0.9877,
+    "1_over_trigger": 0.0,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 1.0,
+    "errors": 0,
+    "clean_end2end": 1.0,
+    "noisy_end2end": 0.9756
+   },
+   "156": {
+    "n": 156,
+    "2_tool_select": 1.0,
+    "3_end2end": 1.0,
+    "1_over_trigger": 0.0,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 1.0,
+    "errors": 0,
+    "clean_end2end": 1.0,
+    "noisy_end2end": 1.0
+   },
+   "held": {
+    "n": 156,
+    "2_tool_select": 1.0,
+    "3_end2end": 0.9924,
+    "1_over_trigger": 0.25,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 0.75,
+    "errors": 0,
+    "clean_end2end": 0.9841,
+    "noisy_end2end": 1.0
+   },
+   "probe": {
+    "n": 40,
+    "2_tool_select": 1.0,
+    "3_end2end": 1.0,
+    "1_over_trigger": 0.375,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 0.625,
+    "errors": 0,
+    "clean_end2end": 1.0,
+    "noisy_end2end": 1.0
+   },
+   "file_mib": 336.6
+  },
+  "Q4_0-imx-o4": {
+   "ood": {
+    "n": 95,
+    "2_tool_select": 1.0,
+    "3_end2end": 0.9877,
+    "1_over_trigger": 0.0,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 1.0,
+    "errors": 0,
+    "clean_end2end": 1.0,
+    "noisy_end2end": 0.9756
+   },
+   "156": {
+    "n": 156,
+    "2_tool_select": 1.0,
+    "3_end2end": 1.0,
+    "1_over_trigger": 0.0,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 1.0,
+    "errors": 0,
+    "clean_end2end": 1.0,
+    "noisy_end2end": 1.0
+   },
+   "held": {
+    "n": 156,
+    "2_tool_select": 0.9924,
+    "3_end2end": 0.9848,
+    "1_over_trigger": 0.25,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 0.75,
+    "errors": 0,
+    "clean_end2end": 0.9841,
+    "noisy_end2end": 0.9855
+   },
+   "probe": {
+    "n": 40,
+    "2_tool_select": 1.0,
+    "3_end2end": 1.0,
+    "1_over_trigger": 0.375,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 0.625,
+    "errors": 0,
+    "clean_end2end": 1.0,
+    "noisy_end2end": 1.0
+   },
+   "file_mib": 271.7
+  }
+ },
+ "server_extra": "-fa on -ctk q8_0 -ctv q8_0"
+}

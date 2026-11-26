@@ -1,0 +1,33 @@
+temp=47.8'C
+starting llama-server (warm-up ~40 s on Pi 3B)...
+assistant: Hello! I'm here to monitor and control the conveyor. How can I assist you with it today?
+ready (warm-up 37.7 s). Type a message, /help for commands.
+
+> [say] One moment, checking.   (at 1.7 s)
+[tool] query_blackbox_logs({"target_metric": "all_events", "lookback_minutes": 60}) -> {"window_minutes":60,"events":[{"time":"10:42","event":"jam detected"},{"time":"10:47","event":"jam cleared"}]}
+assistant: The last hour had 2 events: one jam detected at 10:42 and one cleared at 10:47. Everything looks normal.
+   (filler at 1.7 s | report first word at 15.2 s | done 23.1 s | report prompt tokens 53 | KV depth 423)
+> [say] One moment, checking.   (at 2.6 s)
+[tool] get_last_stop_reason({}) -> {"time":"10:42","reason":"jam detected","evidence":"motor current spiked to 2900 mA"}
+assistant: The belt stopped at 10:42 due to a jam detected. Motor current spiked to 2900 mA. Next step: Check the jam and inspect the motor.
+   (filler at 2.6 s | report first word at 11.6 s | done 21.5 s | report prompt tokens 45 | KV depth 546)
+> (machine state = JAMMED)
+> [say] One moment, checking.   (at 3.4 s)
+[tool] request_line_restart({"target_speed_rpm": 30, "reason": "operator request"}) -> {"ok":false,"error":"rejected by safety arbiter: line is JAMMED, clear and acknowledge the alarm first"}
+assistant: The belt is jammed. Please clear the jam first.
+   (filler at 3.4 s | report first word at 16.6 s | done 19.8 s | report prompt tokens 43 | KV depth 660)
+> [say] One moment, checking.   (at 2.9 s)
+[guard] restart_without_start_words: request_line_restart -> no tool
+assistant: Sorry, I can only help with the conveyor line.
+> [say] One moment, checking.   (at 4.1 s)
+[tool] request_set_speed({"target_speed_rpm": 30}) -> {"ok":false,"error":"belt is not running (state JAMMED), use restart instead"}
+assistant: The belt is not running. Please restart the belt first.
+   (filler at 4.1 s | report first word at 15.5 s | done 18.9 s | report prompt tokens 38 | KV depth 792)
+> [say] One moment, checking.   (at 3.0 s)
+[guard] restart_without_start_words: request_line_restart -> no tool
+assistant: Sorry, I can only help with the conveyor line.
+> [say] One moment, checking.   (at 5.7 s)
+[tool] request_line_stop({"reason": "operator request"}) -> {"ok":true}
+assistant: The belt is stopped.
+   (filler at 5.7 s | report first word at 14.7 s | done 16.2 s | report prompt tokens 22 | KV depth 904)
+> bye

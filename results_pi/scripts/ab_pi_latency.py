@@ -27,13 +27,36 @@ QUESTIONS = [  # lấy từ tool_cases_ood (câu sạch), trạng thái máy the
 ]
 WARM = ("How fast is the belt running right now?", "RUNNING")
 MODELS = {"AB": "Qwen2.5-0.5B-Instruct-AB.Q4_K_M-himx-o4", "Qwen3": "Qwen3-0.6B.Q4_K_M-himx-o4",
-          "ABn": "Qwen2.5-0.5B-Instruct-ABn.Q4_K_M-himx-o4"}   # ABn = AB train lại, đầu ra <tool_call> native, bố cục B
+          "ABn": "Qwen2.5-0.5B-Instruct-ABn.Q4_K_M-himx-o4",   # ABn = AB train lại, đầu ra <tool_call> native, bố cục B
+          "ABn2": "Qwen2.5-0.5B-Instruct-ABn2.Q4_K_M-himx-o4",  # ABn2 = ABn + dữ liệu sửa CH-222
+          "Q3n": "Qwen3-0.6B-Q3ns0.Q4_K_M-himx-o4",   # Qwen3-0.6B fine-tune cùng dữ liệu + công thức ABn (seed 0)
+          "Q3c": "Qwen3-0.6B-Q3cs0.Q4_0-imx-o4",      # như Q3n nhưng bố cục C (layout_c.py: tool gọn, không gửi schema)
+          "Q3cq8": "Qwen3-0.6B-Q3cs0.Q4_0-imx-o4"}    # = Q3c + KV cache q8_0 (EXTRA_FLAGS)
+EXTRA_FLAGS = {"Q3cq8": ["-ctk", "q8_0", "-ctv", "q8_0"]}   # cờ server thêm theo model (mặc định KV f16)
+
+
+def questions_v3():
+    """Bộ câu lớn (v3, 50 câu): câu SẠCH của tool_cases_ood trừ các ca trùng mẫu câu train (đã loại khi chấm GPU)
+    và trừ câu làm nóng; thêm 4 câu held-out đúng loại lỗi CH-222. Trả về [(câu, trạng thái, ca chấm)]."""
+    import tool_cases_ood as ood
+    excluded = {8, 9, 17, 35, 50}   # = results/abn_eval.json & ab_eval_ood.json "ood_excluded"
+    out = []
+    for i, (tool, text, args, state) in enumerate(ood._RAW):
+        if i in excluded or (text, state) == WARM:
+            continue
+        out.append((text, state, {"id": f"ood-{i}", "tool": tool, "args": args}))
+    for i, (tool, text, args, state) in enumerate([
+            (None, "Stop the music.", {}, "JAMMED"), (None, "I need a break in ten minutes.", {}, "RUNNING"),
+            ("request_set_speed", "Get the running conveyor to 40 rpm.", {"target_speed_rpm": 40}, "JAMMED"),
+            ("request_set_speed", "Get the running conveyor to 50 rpm.", {"target_speed_rpm": 50}, "OVERTEMP")]):
+        out.append((text, state, {"id": f"held-ch222-{i}", "tool": tool, "args": args}))
+    return out
 
 
 def make(path):
     from pathlib import Path
     root = Path(__file__).resolve().parents[2]
-    sys.path[:0] = [str(root), str(root / "finetuning")]
+    sys.path[:0] = [str(root), str(root / "finetuning")]   # (questions_v3 cần tool_cases_ood ở root)
     import eval_tools as E
     import make_train
     import tool_cases as T
@@ -60,8 +83,25 @@ def make(path):
         del body["chat_template_kwargs"]
         return body
 
-    out = {m: {"warm": f(*WARM), "questions": [f(q, s) for q, s in QUESTIONS]}
-           for m, f in (("AB", ab), ("Qwen3", qwen3), ("ABn", abn))}
+    def q3n(q, state):   # Qwen3 fine-tune: y hệt lúc train/chấm GPU (slm_tools.ask): đuôi " /no_think" + thinking tắt
+        body = qwen3(q, state)
+        body["messages"][-1]["content"] += " /no_think"
+        return body
+
+    import layout_c as LC
+
+    def q3c(q, state):   # bố cục C: không có "tools" -> <tool_call> nằm trong content (score_pi_run tách ra)
+        sp, cur, temp = T._STATES[state]
+        m = LC.msgs({"state": state, "speed_rpm": sp, "motor_current_ma": cur, "motor_temp_c": temp}, q)
+        m[-1]["content"] += " /no_think"
+        return {"messages": m, "temperature": 0, "max_tokens": 200, "cache_prompt": True,
+                "chat_template_kwargs": {"enable_thinking": False}}
+
+    qs = [(q, s) for q, s, _ in questions_v3()] if os.environ.get("PI_SET") == "v3" else QUESTIONS
+    out = {m: {"warm": f(*WARM), "questions": [f(q, s) for q, s in qs]}
+           for m, f in (("AB", ab), ("Qwen3", qwen3), ("ABn", abn), ("ABn2", abn), ("Q3n", q3n), ("Q3c", q3c), ("Q3cq8", q3c))}
+    if os.environ.get("PI_SET") == "v3":
+        out["cases"] = [dict(c, text=q, state=s) for q, s, c in questions_v3()]
     Path(path).write_text(json.dumps(out), encoding="utf-8")
     print("wrote", path)
 
@@ -99,12 +139,14 @@ def post(body):
     return {"wall_s": round(time.time() - t0, 2), "prompt_n": t.get("prompt_n"), "cache_n": t.get("cache_n"),
             "prompt_ms": round(t.get("prompt_ms", 0)), "pred_n": t.get("predicted_n"), "pred_ms": round(t.get("predicted_ms", 0)),
             "pred_tps": round(t.get("predicted_per_second", 0), 2),
-            "out": (m.get("content") or "")[:160], "calls": [c["function"]["name"] for c in (m.get("tool_calls") or [])]}
+            "out": (m.get("content") or "")[:600], "calls": [c["function"]["name"] for c in (m.get("tool_calls") or [])],
+            "tool_calls": [{"name": c["function"]["name"], "arguments": c["function"].get("arguments")}
+                           for c in (m.get("tool_calls") or [])]}
 
 
 def start(model, label):
     log = open(f"{HOME}/abpi_{label}.log", "w")
-    p = subprocess.Popen([BIN, "-m", f"{HOME}/models/{model}.gguf", *COMMON], stdout=log, stderr=subprocess.STDOUT)
+    p = subprocess.Popen([BIN, "-m", f"{HOME}/models/{MODELS[label]}.gguf", *COMMON, *EXTRA_FLAGS.get(label, [])], stdout=log, stderr=subprocess.STDOUT)
     t0 = time.time()
     while time.time() - t0 < 300:
         try:
@@ -152,7 +194,7 @@ def trial(name, pay, rnd):
 def run(path, names=None):
     pay = json.load(open(path))
     names = names or ["AB", "Qwen3"]
-    out(kind="meta", models={n: MODELS[n] for n in names}, flags=COMMON, rounds=ROUNDS, env=env(), date=sh("date -Iseconds"))
+    out(kind="meta", models={n: MODELS[n] for n in names}, flags=COMMON, extra_flags={n: EXTRA_FLAGS.get(n, []) for n in names}, rounds=ROUNDS, env=env(), date=sh("date -Iseconds"))
     for rnd in range(1, ROUNDS + 1):
         for name in (names if rnd % 2 else names[::-1]):
             trial(name, pay[name], rnd)

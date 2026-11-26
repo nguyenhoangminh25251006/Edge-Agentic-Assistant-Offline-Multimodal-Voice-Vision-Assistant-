@@ -13,13 +13,15 @@ import time
 from collections import Counter
 from pathlib import Path
 
-def build_example(tok, messages, max_len, tools=None):
+def build_example(tok, messages, max_len, tools=None, chat_kwargs=None):
     """Trả về (input_ids, labels) hoặc None nếu quá dài. labels = -100 ở phần prompt, nên chỉ học phần trả lời.
     tools: danh sách tool (định dạng OpenAI) để chat template tự chèn khối <tools> như llama-server --jinja
     (dùng khi train đầu ra <tool_call> native). Không có tools thì giống hệt bản cũ."""
-    prompt = tok.apply_chat_template(messages[:2], tools=tools, add_generation_prompt=True, tokenize=False)
+    # Hội thoại nhiều lượt (gọi tool -> kết quả tool -> báo cáo): mọi lượt trước là prompt, chỉ học lượt trả lời CUỐI.
+    # Mẫu 3 tin nhắn (system, user, assistant) cho ra đúng y như bản cũ.
+    prompt = tok.apply_chat_template(messages[:-1], tools=tools, add_generation_prompt=True, tokenize=False, **(chat_kwargs or {}))
     p_ids = tok(prompt, add_special_tokens=False)["input_ids"]
-    a_ids = tok(messages[2]["content"] + tok.eos_token, add_special_tokens=False)["input_ids"]
+    a_ids = tok(messages[-1]["content"] + tok.eos_token, add_special_tokens=False)["input_ids"]
     if len(p_ids) + len(a_ids) > max_len:
         return None
     return p_ids + a_ids, [-100] * len(p_ids) + a_ids
@@ -34,7 +36,7 @@ def collate(batch, pad_id):
     return ids, lab, att
 
 
-def load_examples(tokenizer, data_path, max_len):
+def load_examples(tokenizer, data_path, max_len, chat_kwargs=None):
     """Đọc train.jsonl thành (input_ids, labels). Bỏ các mẫu dài hơn max_len token.
     Trả thêm `groups`: khoá câu nói của user cho từng mẫu (cùng câu lặp lại với trạng thái máy khác -> cùng khoá),
     để tách val theo câu chứ không theo dòng."""
@@ -44,7 +46,7 @@ def load_examples(tokenizer, data_path, max_len):
             continue
         row = json.loads(line)
         messages = row["messages"]
-        ex = build_example(tokenizer, messages, max_len, tools=row.get("tools"))
+        ex = build_example(tokenizer, messages, max_len, tools=row.get("tools"), chat_kwargs=chat_kwargs)
         if ex is None:
             skipped += 1
         else:
@@ -82,11 +84,12 @@ def cosine_schedule(optimizer, total_steps, warmup_fraction=0.05):
 
 def train_lora(base, data_path, out_dir, *, r=64, alpha=128, dropout=0.05, lr=2e-4, epochs=3, bs=1, accum=16,
                max_len=1800, seed=0, log_every=10, grad_checkpointing=False,
-               val_ratio=0.0, eval_every=30, patience=3, min_delta=1e-4):
+               val_ratio=0.0, eval_every=30, patience=3, min_delta=1e-4, chat_kwargs=None):
     """Dạy model `base` (tên trên Hugging Face hoặc thư mục) bằng LoRA, gộp rồi lưu vào out_dir.
 
     r, alpha        kích thước LoRA (r lớn = học được nhiều hơn, tốn hơn). alpha/r thường là 2.
     bs, accum       batch thật = bs x accum. Nếu hết bộ nhớ GPU thì giữ bs=1 và bật grad_checkpointing.
+    chat_kwargs     tham số thêm cho chat template, vd {"enable_thinking": False} cho Qwen3 (khớp lúc chạy).
     Trả về dict nhật ký: bước, loss, thời gian, số tham số học.
     """
     import torch
@@ -112,7 +115,7 @@ def train_lora(base, data_path, out_dir, *, r=64, alpha=128, dropout=0.05, lr=2e
     trainable, total = count_parameters(model)
     print(f"Tham số học được: {trainable/1e6:.1f}M trên tổng {total/1e6:.0f}M ({100*trainable/total:.1f}%)")
 
-    examples, groups, skipped = load_examples(tokenizer, data_path, max_len)
+    examples, groups, skipped = load_examples(tokenizer, data_path, max_len, chat_kwargs)
     val_examples = []
     if not (val_ratio > 0 and len(examples) >= 20):
         random.shuffle(examples)          # giữ y hệt thứ tự ngẫu nhiên cũ khi không tách val (kết quả train cũ tái lập được)

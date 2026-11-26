@@ -1,0 +1,23 @@
+temp=37.6'C
+starting llama-server (warm-up ~40 s on Pi 3B)...
+assistant: Hello! I'm here to monitor and control the conveyor. How can I assist you with it today?
+ready (warm-up 37.9 s). Type a message, /help for commands.
+
+> assistant: Hi there! I'm here to help with the conveyor. How can I assist you with it today?
+   (first word 1.2 s, done 6.2 s | KV depth 321)
+> (sensor scenario = both)
+> [say] One moment, checking.   (at 3.9 s)
+[tool] get_live_telemetry({"metric": "all"}) -> {"speed_rpm":30,"motor_current_ma":1850,"motor_temp_c":68.0,"product_count":412,"alerts":["temperature high","current high"]}
+assistant: The motor temperature is high at 68.0 C, and the current is also high at 1850 mA. Please check the motor immediately.
+   (filler at 3.9 s | report first word at 14.6 s | done 22.4 s | report prompt tokens 58 | KV depth 465)
+> [say] One moment, checking.   (at 2.9 s)
+[tool] request_set_speed({"target_speed_rpm": 20}) -> {"ok":true,"speed_rpm":20}
+assistant: The belt is now running at 20 rpm.
+   (filler at 2.9 s | report first word at 11.2 s | done 14.0 s | report prompt tokens 29 | KV depth 551)
+> [say] One moment, checking.   (at 2.7 s)
+[tool] get_live_telemetry({"metric": "all"}) -> {"speed_rpm":20,"motor_current_ma":1850,"motor_temp_c":68.0,"product_count":412,"alerts":["temperature high","current high"]}
+assistant: The motor temperature is high at 68.0 C, and the current is also high at 1850 mA. Please check the motor immediately.
+   (filler at 2.7 s | report first word at 14.3 s | done 22.8 s | report prompt tokens 58 | KV depth 682)
+> assistant: I'm here to help with the conveyor. I can't write poems, but I can assist with speed, stopping, restarting, and more. How can I help you with the conveyor today?
+   (first word 2.9 s, done 13.0 s | KV depth 745)
+> bye

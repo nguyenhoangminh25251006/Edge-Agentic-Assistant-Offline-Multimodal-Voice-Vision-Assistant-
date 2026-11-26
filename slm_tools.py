@@ -157,7 +157,7 @@ class Server:
         if "Qwen3" in self.cfg["name"]:
             # Tắt chế độ "suy nghĩ" của Qwen3 cho MỌI câu (trước đây chỉ tắt khi không có grammar).
             # enable_thinking=False làm chat template chèn sẵn khối <think></think> rỗng vào prompt.
-            if isinstance(messages[-1].get("content"), str):
+            if isinstance(messages[-1].get("content"), str) and os.environ.get("V2_COMPACT") != "1":
                 messages[-1]["content"] += " /no_think"
             body["chat_template_kwargs"] = {"enable_thinking": False}
         if grammar:
@@ -283,6 +283,8 @@ def server(cfg, n_ctx=2048, threads=None, gpu_layers=None, command=None):
         "-t", str(threads or os.cpu_count() or 4), "-ngl", str(gpu_layers), "-b", "64", "-ub", "64",
         "--cache-ram", "0", "-np", "1", "--no-repack",
         "--jinja"]                       # cần để chat_template_kwargs (tắt thinking của Qwen3) có tác dụng
+    if not command and os.environ.get("SLM_SERVER_EXTRA"):   # vd "-fa on -ctk q8_0 -ctv q8_0" (chấm KV cache nén)
+        cmd += os.environ["SLM_SERVER_EXTRA"].split()
     env = os.environ.copy()
     if gpu_layers == 0:
         env["CUDA_VISIBLE_DEVICES"] = "-1"     # giấu GPU để CUDA không khởi tạo, giống UNO Q

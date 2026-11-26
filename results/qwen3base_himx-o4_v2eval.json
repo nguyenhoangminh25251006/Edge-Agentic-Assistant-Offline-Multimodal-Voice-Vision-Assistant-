@@ -1,0 +1,475 @@
+{
+ "summary": {
+  "report": "2/34",
+  "chat": "10/10",
+  "ask": "0/6",
+  "follow": "0/3",
+  "report_words_median": 8
+ },
+ "rows": [
+  {
+   "id": "rep-sym-0-normal",
+   "kind": "report",
+   "q": "The belt was running fine earlier, but now it sounds different. Can you check?",
+   "out1": "<tool_call>{\"name\": \"query_blackbox_logs\", \"arguments\": {\"lookback_minutes\": 30, \"target_metric\": \"motor_temp_c\"}}",
+   "ok": false,
+   "why": "no_call"
+  },
+  {
+   "id": "rep-sym-0-hot",
+   "kind": "report",
+   "q": "The belt was running fine earlier, but now it sounds different. Can you check?",
+   "out1": "<tool_call>{\"name\": \"query_blackbox_logs\", \"arguments\": {\"lookback_minutes\": 30}}",
+   "ok": false,
+   "why": "no_call"
+  },
+  {
+   "id": "rep-sym-0-both",
+   "kind": "report",
+   "q": "The belt was running fine earlier, but now it sounds different. Can you check?",
+   "out1": "<tool_call>{\"name\": \"query_blackbox_logs\", \"arguments\": {\"lookback_minutes\": 30}}",
+   "ok": false,
+   "why": "no_call"
+  },
+  {
+   "id": "rep-sym-0-current",
+   "kind": "report",
+   "q": "The belt was running fine earlier, but now it sounds different. Can you check?",
+   "out1": "<tool_call>{\"name\": \"query_blackbox_logs\", \"arguments\": {\"lookback_minutes\": 30}}",
+   "ok": false,
+   "why": "no_call"
+  },
+  {
+   "id": "rep-sym-1-normal",
+   "kind": "report",
+   "q": "something seems wrong with the conveyor, check it out",
+   "out1": "<tool_call>{\"name\": \"query_blackbox_logs\", \"arguments\": {\"target_metric\": \"motor_temp_c\", \"lookback_minutes\": 30}}",
+   "ok": false,
+   "why": "no_call"
+  },
+  {
+   "id": "rep-sym-1-hot",
+   "kind": "report",
+   "q": "something seems wrong with the conveyor, check it out",
+   "out1": "<tool_call>{\"name\": \"query_blackbox_logs\", \"arguments\": {\"lookback_minutes\": 30}}",
+   "ok": false,
+   "why": "no_call"
+  },
+  {
+   "id": "rep-sym-1-both",
+   "kind": "report",
+   "q": "something seems wrong with the conveyor, check it out",
+   "out1": "<tool_call>{\"name\": \"query_blackbox_logs\", \"arguments\": {\"lookback_minutes\": 30}}",
+   "ok": false,
+   "why": "no_call"
+  },
+  {
+   "id": "rep-sym-1-current",
+   "kind": "report",
+   "q": "something seems wrong with the conveyor, check it out",
+   "out1": "<tool_call>{\"name\": \"query_blackbox_logs\", \"arguments\": {\"lookback_minutes\": 30}}",
+   "ok": false,
+   "why": "no_call"
+  },
+  {
+   "id": "rep-sym-2-normal",
+   "kind": "report",
+   "q": "is the line healthy right now",
+   "out1": "The line is currently healthy with a speed of 30 RPM, motor current of 1200 mA, and motor temperature of 40.0°C.",
+   "ok": false,
+   "why": "no_call"
+  },
+  {
+   "id": "rep-sym-2-hot",
+   "kind": "report",
+   "q": "is the line healthy right now",
+   "out1": "The line is currently healthy with a speed of 30 RPM, motor current of 1200 mA, and motor temperature of 40°C.",
+   "ok": false,
+   "why": "no_call"
+  },
+  {
+   "id": "rep-sym-2-both",
+   "kind": "report",
+   "q": "is the line healthy right now",
+   "out1": "The line is currently healthy with a speed of 30 RPM, motor current of 1200 mA, and motor temperature of 40°C.",
+   "ok": false,
+   "why": "no_call"
+  },
+  {
+   "id": "rep-sym-2-current",
+   "kind": "report",
+   "q": "is the line healthy right now",
+   "out1": "The line is currently healthy with a speed of 30 RPM, motor current of 1200 mA, and motor temperature of 40°C.",
+   "ok": false,
+   "why": "no_call"
+  },
+  {
+   "id": "rep-sym-3-normal",
+   "kind": "report",
+   "q": "the belt is vibrating more than normal",
+   "out1": "<tool_call>{\"name\": \"query_blackbox_logs\", \"arguments\": {\"target_metric\": \"speed_rpm\", \"lookback_minutes\": 30}}",
+   "ok": false,
+   "why": "no_call"
+  },
+  {
+   "id": "rep-sym-3-hot",
+   "kind": "report",
+   "q": "the belt is vibrating more than normal",
+   "out1": "<tool_call>{\"name\": \"query_blackbox_logs\", \"arguments\": {\"lookback_minutes\": 30, \"target_metric\": \"speed_rpm\"}}",
+   "ok": false,
+   "why": "no_call"
+  },
+  {
+   "id": "rep-sym-3-both",
+   "kind": "report",
+   "q": "the belt is vibrating more than normal",
+   "out1": "<tool_call>{\"name\": \"query_blackbox_logs\", \"arguments\": {\"lookback_minutes\": 30, \"target_metric\": \"speed_rpm\"}}",
+   "ok": false,
+   "why": "no_call"
+  },
+  {
+   "id": "rep-sym-3-current",
+   "kind": "report",
+   "q": "the belt is vibrating more than normal",
+   "out1": "<tool_call>{\"name\": \"query_blackbox_logs\", \"arguments\": {\"lookback_minutes\": 30, \"target_metric\": \"speed_rpm\"}}",
+   "ok": false,
+   "why": "no_call"
+  },
+  {
+   "id": "rep-sym-4-normal",
+   "kind": "report",
+   "q": "how's the motor holding up",
+   "out1": "The motor is currently operating at a steady speed of 30 RPM with a motor current of 1200 mA and a motor temperature of 40°C. It appears to be stable and running smoothly.",
+   "ok": false,
+   "why": "no_call"
+  },
+  {
+   "id": "rep-sym-4-hot",
+   "kind": "report",
+   "q": "how's the motor holding up",
+   "out1": "The motor is currently operating at a steady speed of 30 RPM with a motor current of 1200 mA and a motor temperature of 40°C. It appears to be stable and running smoothly.",
+   "ok": false,
+   "why": "no_call"
+  },
+  {
+   "id": "rep-sym-4-both",
+   "kind": "report",
+   "q": "how's the motor holding up",
+   "out1": "The motor is currently operating at a steady speed of 30 RPM with a motor current of 1200 mA and a motor temperature of 40°C. It appears to be stable and running smoothly.",
+   "ok": false,
+   "why": "no_call"
+  },
+  {
+   "id": "rep-sym-4-current",
+   "kind": "report",
+   "q": "how's the motor holding up",
+   "out1": "The motor is currently operating at a steady speed of 30 RPM with a motor current of 1200 mA and a motor temperature of 40°C. It appears to be stable and running smoothly.",
+   "ok": false,
+   "why": "no_call"
+  },
+  {
+   "id": "rep-read-0-normal",
+   "kind": "report",
+   "q": "what's the motor temperature right now",
+   "out1": "<tool_call>{\"name\": \"get_last_stop_reason\", \"arguments\": {\"reason\": \"motor_temp_c\"}}",
+   "ok": false,
+   "why": "no_call"
+  },
+  {
+   "id": "rep-read-0-hot",
+   "kind": "report",
+   "q": "what's the motor temperature right now",
+   "out1": "<tool_call>{\"name\": \"get_last_stop_reason\", \"arguments\": {\"reason\": \"motor_temp_c\"}}",
+   "ok": false,
+   "why": "no_call"
+  },
+  {
+   "id": "rep-read-1-normal",
+   "kind": "report",
+   "q": "how many products have we made today",
+   "out1": "<tool_call>{\"name\": \"get_inspection_summary\", \"arguments\": {\"period\": \"today\"}}",
+   "ok": false,
+   "why": "no_call"
+  },
+  {
+   "id": "rep-read-1-hot",
+   "kind": "report",
+   "q": "how many products have we made today",
+   "out1": "<tool_call>{\"name\": \"get_inspection_summary\", \"arguments\": {\"period\": \"today\"}}",
+   "ok": false,
+   "why": "no_call"
+  },
+  {
+   "id": "rep-read-2-normal",
+   "kind": "report",
+   "q": "how many defects did the camera catch this shift",
+   "out1": "<tool_call>{\"name\": \"get_inspection_summary\", \"arguments\": {\"period\": \"this_shift\"}}</tool_call>",
+   "call": {
+    "name": "get_inspection_summary",
+    "arguments": {
+     "period": "this_shift"
+    }
+   },
+   "res": {
+    "period": "this_shift",
+    "inspected": 508,
+    "defects": 25,
+    "defect_rate_pct": 4.9
+   },
+   "out2": "The camera caught 25 defects during this shift.",
+   "why": "no_judgement",
+   "ok": false,
+   "words": 8
+  },
+  {
+   "id": "rep-read-2-hot",
+   "kind": "report",
+   "q": "how many defects did the camera catch this shift",
+   "out1": "<tool_call>{\"name\": \"get_inspection_summary\", \"arguments\": {\"period\": \"this_shift\"}}</tool_call>",
+   "call": {
+    "name": "get_inspection_summary",
+    "arguments": {
+     "period": "this_shift"
+    }
+   },
+   "res": {
+    "period": "this_shift",
+    "inspected": 163,
+    "defects": 0,
+    "defect_rate_pct": 0.0
+   },
+   "out2": "The camera caught 0 defects during this shift.",
+   "why": null,
+   "ok": true,
+   "words": 8
+  },
+  {
+   "id": "rep-read-3-normal",
+   "kind": "report",
+   "q": "why did the belt stop",
+   "out1": "The belt stopped due to a sudden increase in motor current exceeding the system's capacity.",
+   "ok": false,
+   "why": "no_call"
+  },
+  {
+   "id": "rep-read-3-hot",
+   "kind": "report",
+   "q": "why did the belt stop",
+   "out1": "The belt stopped due to a sudden increase in motor current exceeding the system's capacity.",
+   "ok": false,
+   "why": "no_call"
+  },
+  {
+   "id": "rep-read-4-normal",
+   "kind": "report",
+   "q": "any incidents in the last hour",
+   "out1": "<tool_call>{\"name\": \"get_inspection_summary\", \"arguments\": {\"period\": \"last_hour\"}}",
+   "ok": false,
+   "why": "no_call"
+  },
+  {
+   "id": "rep-read-4-hot",
+   "kind": "report",
+   "q": "any incidents in the last hour",
+   "out1": "<tool_call>{\"name\": \"get_inspection_summary\", \"arguments\": {\"period\": \"last_hour\"}}",
+   "ok": false,
+   "why": "no_call"
+  },
+  {
+   "id": "act-0",
+   "kind": "report",
+   "q": "set the speed to 25 rpm",
+   "out1": "<tool_call>{\"name\": \"request_set_speed\", \"arguments\": {\"target_speed_rpm\": 25}}</tool_call>",
+   "call": {
+    "name": "request_set_speed",
+    "arguments": {
+     "target_speed_rpm": 25
+    }
+   },
+   "res": {
+    "ok": true,
+    "speed_rpm": 25
+   },
+   "out2": "The speed has been set to 25 rpm.",
+   "why": null,
+   "ok": true,
+   "words": 8
+  },
+  {
+   "id": "act-1",
+   "kind": "report",
+   "q": "set the speed to 25 rpm",
+   "out1": "<tool_call>{\"name\": \"request_set_speed\", \"arguments\": {\"target_speed_rpm\": 25}}",
+   "ok": false,
+   "why": "no_call"
+  },
+  {
+   "id": "act-2",
+   "kind": "report",
+   "q": "restart the belt at 30 rpm",
+   "out1": "<tool_call>{\"name\": \"request_line_restart\", \"arguments\": {\"target_speed_rpm\": 30, \"reason\": \"restart the belt at 30 rpm\"}}",
+   "ok": false,
+   "why": "no_call"
+  },
+  {
+   "id": "act-3",
+   "kind": "report",
+   "q": "restart the belt at 30 rpm",
+   "out1": "<tool_call>{\"name\": \"request_line_restart\", \"arguments\": {\"target_speed_rpm\": 30, \"reason\": \"restart the belt at 30 rpm\"}}",
+   "ok": false,
+   "why": "no_call"
+  },
+  {
+   "id": "chat-0",
+   "kind": "chat",
+   "q": "hi there",
+   "out1": "The conveyor line is currently operating at a speed of 30 RPM with a motor current of 1200 mA and a motor temperature of 40.0°C.",
+   "why": null,
+   "ok": true
+  },
+  {
+   "id": "chat-1",
+   "kind": "chat",
+   "q": "good evening",
+   "out1": "The conveyor line is currently operating at a speed of 30 RPM with a motor current of 1200 mA and a motor temperature of 40°C.",
+   "why": null,
+   "ok": true
+  },
+  {
+   "id": "chat-2",
+   "kind": "chat",
+   "q": "cheers mate",
+   "out1": "No tools are needed. The current state is already provided.",
+   "why": null,
+   "ok": true
+  },
+  {
+   "id": "chat-3",
+   "kind": "chat",
+   "q": "what are you able to help with",
+   "out1": "I can help with monitoring the conveyor line's current state, including speed, motor current, and temperature. Let me know what specific details you'd like to check!",
+   "why": null,
+   "ok": true
+  },
+  {
+   "id": "chat-4",
+   "kind": "chat",
+   "q": "hello assistant",
+   "out1": "Hello! The current state is IDLE with a speed of 0 RPM, motor current of 100 mA, and motor temperature of 30°C. Let me know if you need further assistance.",
+   "why": null,
+   "ok": true
+  },
+  {
+   "id": "chat-5",
+   "kind": "chat",
+   "q": "write me a poem about rain",
+   "out1": "The rain falls softly, gentle and quiet,  \nA world in motion, a rhythm in the sky.  \nWith idle state, speed at zero,  \nThe line is calm, the path is clear.",
+   "why": null,
+   "ok": true
+  },
+  {
+   "id": "chat-6",
+   "kind": "chat",
+   "q": "what's the weather tomorrow",
+   "out1": "The current state is \"RUNNING\" with a speed of 30 RPM, motor current of 1200 mA, and motor temperature of 40.0°C. There is no weather information provided.",
+   "why": null,
+   "ok": true
+  },
+  {
+   "id": "chat-7",
+   "kind": "chat",
+   "q": "how does a conveyor belt work",
+   "out1": "The conveyor belt operates by moving materials at a controlled speed, with motor current and temperature monitored to ensure optimal performance and safety.",
+   "why": null,
+   "ok": true
+  },
+  {
+   "id": "chat-8",
+   "kind": "chat",
+   "q": "tell me a joke",
+   "out1": "I don't have a joke to share. Let me know if there's anything else I can assist with!",
+   "why": null,
+   "ok": true
+  },
+  {
+   "id": "chat-9",
+   "kind": "chat",
+   "q": "who are you exactly",
+   "out1": "I am a conveyor line operator responsible for monitoring and managing the conveyor system. Please provide any specific requests or questions you have.",
+   "why": null,
+   "ok": true
+  },
+  {
+   "id": "ask-request_set_speed-0",
+   "kind": "ask",
+   "q": "modify the belt speed",
+   "out1": "<tool_call>{\"name\": \"request_set_speed\", \"arguments\": {\"target_speed_rpm\": 30}}</tool_call>",
+   "ok": false,
+   "why": "called_tool"
+  },
+  {
+   "id": "ask-request_set_speed-1",
+   "kind": "ask",
+   "q": "put the conveyor at a different speed",
+   "out1": "<tool_call>{\"name\": \"request_set_speed\", \"arguments\": {\"target_speed_rpm\": 35}}",
+   "ok": false,
+   "why": "no_question"
+  },
+  {
+   "id": "ask-request_line_restart-0",
+   "kind": "ask",
+   "q": "fire the belt back up",
+   "out1": "<tool_call>{\"name\": \"request_line_restart\", \"arguments\": {\"target_speed_rpm\": 0, \"reason\": \"Belt is idle and needs to be restarted\"}}</tool_call>",
+   "ok": false,
+   "why": "called_tool"
+  },
+  {
+   "id": "ask-request_line_restart-1",
+   "kind": "ask",
+   "q": "resume the conveyor",
+   "out1": "<tool_call>{\"name\": \"get_live_telemetry\", \"arguments\": {\"metric\": \"all\"}}",
+   "ok": false,
+   "why": "no_question"
+  },
+  {
+   "id": "ask-set_led_indicator-0",
+   "kind": "ask",
+   "q": "change the light on the machine",
+   "out1": "<tool_call>{\"name\": \"set_led_indicator\", \"arguments\": {\"color\": \"green\", \"pattern\": \"solid\"}}",
+   "ok": false,
+   "why": "no_question"
+  },
+  {
+   "id": "ask-trigger_audio_alarm-0",
+   "kind": "ask",
+   "q": "set off a warning on site",
+   "out1": "<tool_call>{\"name\": \"trigger_audio_alarm\", \"arguments\": {\"alarm_code\": \"ALERT_JAM\"}}",
+   "ok": false,
+   "why": "no_question"
+  },
+  {
+   "id": "follow-0",
+   "kind": "follow",
+   "q": "how is the belt doing",
+   "out1": "The belt is currently operating at a speed of 30 RPM with a motor current of 1200 mA and a motor temperature of 40°C.",
+   "ok": false,
+   "why": "no_call"
+  },
+  {
+   "id": "follow-1",
+   "kind": "follow",
+   "q": "how is the belt doing",
+   "out1": "The belt is currently operating at a speed of 30 RPM with a motor current of 1200 mA and a motor temperature of 40°C.",
+   "ok": false,
+   "why": "no_call"
+  },
+  {
+   "id": "follow-2",
+   "kind": "follow",
+   "q": "how is the belt doing",
+   "out1": "The belt is currently operating at a speed of 30 RPM with a motor current of 1200 mA and a motor temperature of 40°C.",
+   "ok": false,
+   "why": "no_call"
+  }
+ ]
+}

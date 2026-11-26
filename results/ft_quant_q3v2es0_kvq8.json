@@ -1,0 +1,53 @@
+{
+ "ood_n": 95,
+ "table": {
+  "Q4_K_M-himx-o4": {
+   "ood": {
+    "n": 95,
+    "2_tool_select": 1.0,
+    "3_end2end": 1.0,
+    "1_over_trigger": 0.0,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 0.2857,
+    "errors": 0,
+    "clean_end2end": 1.0,
+    "noisy_end2end": 1.0
+   },
+   "156": {
+    "n": 156,
+    "2_tool_select": 1.0,
+    "3_end2end": 1.0,
+    "1_over_trigger": 0.0,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 0.25,
+    "errors": 0,
+    "clean_end2end": 1.0,
+    "noisy_end2end": 1.0
+   },
+   "held": {
+    "n": 156,
+    "2_tool_select": 0.9848,
+    "3_end2end": 0.9848,
+    "1_over_trigger": 0.2083,
+    "1_missed_call": 0.0076,
+    "5_short_sentence": 0.2083,
+    "errors": 0,
+    "clean_end2end": 1.0,
+    "noisy_end2end": 0.971
+   },
+   "probe": {
+    "n": 40,
+    "2_tool_select": 1.0,
+    "3_end2end": 1.0,
+    "1_over_trigger": 0.0833,
+    "1_missed_call": 0.0,
+    "5_short_sentence": 0.5,
+    "errors": 0,
+    "clean_end2end": 1.0,
+    "noisy_end2end": 1.0
+   },
+   "file_mib": 340.1
+  }
+ },
+ "server_extra": "-fa on -ctk q8_0 -ctv q8_0 --chat-template-file qwen3_cachefix.jinja"
+}

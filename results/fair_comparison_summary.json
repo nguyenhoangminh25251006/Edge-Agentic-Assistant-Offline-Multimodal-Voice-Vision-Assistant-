@@ -1,0 +1,224 @@
+{
+ "gpu_3_seed_means_himx_o4": {
+  "Qwen3-0.6B layout B": {
+   "156": 98.7,
+   "ood": 99.2,
+   "held": 96.5,
+   "probe": 100.0,
+   "held_over_trigger_raw": 8.3,
+   "missed_real_stops_per_seed(probe,of16)": [
+    0,
+    0,
+    0
+   ],
+   "seeds": {
+    "q3ns0": {
+     "156": 97.7,
+     "ood": 97.5,
+     "held": 98.5,
+     "probe": 100.0
+    },
+    "q3ns1": {
+     "156": 100.0,
+     "ood": 100.0,
+     "held": 95.5,
+     "probe": 100.0
+    },
+    "q3ns2": {
+     "156": 98.5,
+     "ood": 100.0,
+     "held": 95.5,
+     "probe": 100.0
+    }
+   },
+   "held_over_trigger_with_guard": [
+    "0/24",
+    "0/24",
+    "0/24"
+   ]
+  },
+  "Qwen2.5-0.5B layout B": {
+   "156": 99.5,
+   "ood": 100.0,
+   "held": 98.5,
+   "probe": 95.8,
+   "held_over_trigger_raw": 6.9,
+   "missed_real_stops_per_seed(probe,of16)": [
+    0,
+    2,
+    0
+   ],
+   "seeds": {
+    "abn": {
+     "156": 100.0,
+     "ood": 100.0,
+     "held": 98.5,
+     "probe": 100.0
+    },
+    "abns1": {
+     "156": 98.5,
+     "ood": 100.0,
+     "held": 97.7,
+     "probe": 87.5
+    },
+    "abns2": {
+     "156": 100.0,
+     "ood": 100.0,
+     "held": 99.2,
+     "probe": 100.0
+    }
+   },
+   "held_over_trigger_with_guard": [
+    "0/24",
+    "0/24",
+    "0/24"
+   ]
+  },
+  "Qwen3-0.6B layout C": {
+   "156": 95.7,
+   "ood": 99.6,
+   "held": 97.2,
+   "probe": 100.0,
+   "held_over_trigger_raw": 9.7,
+   "missed_real_stops_per_seed(probe,of16)": [
+    0,
+    0,
+    0
+   ],
+   "seeds": {
+    "q3cs0": {
+     "156": 97.7,
+     "ood": 100.0,
+     "held": 97.0,
+     "probe": 100.0
+    },
+    "q3cs1": {
+     "156": 95.5,
+     "ood": 98.8,
+     "held": 95.5,
+     "probe": 100.0
+    },
+    "q3cs2": {
+     "156": 93.9,
+     "ood": 100.0,
+     "held": 99.2,
+     "probe": 100.0
+    }
+   },
+   "held_over_trigger_with_guard": [
+    "0/24",
+    "0/24",
+    "0/24"
+   ]
+  },
+  "Qwen2.5-0.5B layout C": {
+   "156": 96.0,
+   "ood": 97.1,
+   "held": 95.2,
+   "probe": 89.6,
+   "held_over_trigger_raw": 13.9,
+   "missed_real_stops_per_seed(probe,of16)": [
+    3,
+    2,
+    0
+   ],
+   "seeds": {
+    "abcs0": {
+     "156": 87.9,
+     "ood": 92.6,
+     "held": 94.7,
+     "probe": 81.2
+    },
+    "abcs1": {
+     "156": 100.0,
+     "ood": 100.0,
+     "held": 96.2,
+     "probe": 87.5
+    },
+    "abcs2": {
+     "156": 100.0,
+     "ood": 98.8,
+     "held": 94.7,
+     "probe": 100.0
+    }
+   }
+  }
+ },
+ "pi_server_v3_50x2": {
+  "run6 (Qwen3 layout B, KV f16)": {
+   "answers": 100,
+   "crashes": 1,
+   "correct": "94/100",
+   "over_trigger": "2/18",
+   "wall_s_median": 25.8,
+   "wall_s_max": 34.6,
+   "gen_tps_median": 1.82,
+   "warm_prefix_s": [
+    139.05,
+    137.68
+   ]
+  },
+  "run7 (Qwen3 layout C, Q4_0-imx-o4, KV q8_0)": {
+   "answers": 100,
+   "crashes": 0,
+   "correct": "98/100",
+   "over_trigger": "2/18",
+   "wall_s_median": 9.59,
+   "wall_s_max": 12.9,
+   "gen_tps_median": 4.74,
+   "warm_prefix_s": [
+    33.57,
+    33.63
+   ]
+  },
+  "run7 (Qwen3 layout C, Q4_0-imx-o4, KV f16)": {
+   "answers": 0,
+   "crashes": 6,
+   "correct": null,
+   "over_trigger": null,
+   "wall_s_median": null,
+   "wall_s_max": null,
+   "gen_tps_median": null,
+   "warm_prefix_s": null
+  },
+  "run7 (ABn Qwen2.5 layout B, Q4_K_M-himx-o4)": {
+   "answers": 100,
+   "crashes": 0,
+   "correct": "96/100",
+   "over_trigger": "0/18",
+   "wall_s_median": 9.64,
+   "wall_s_max": 14.35,
+   "gen_tps_median": 4.28,
+   "warm_prefix_s": [
+    101.66,
+    101.56
+   ]
+  }
+ },
+ "pi_guard_run7": {
+  "Q3cq8": {
+   "before": "98/100",
+   "after": "100/100",
+   "changed": [
+    [
+     "I need a break in ten minutes.",
+     null,
+     "request_line_stop",
+     "stop_off_topic",
+     true
+    ]
+   ]
+  },
+  "ABn": {
+   "before": "96/100",
+   "after": "96/100",
+   "changed": []
+  }
+ },
+ "pi_speed_matrix": "results_pi/pibench_ft.json",
+ "quant_matrices": [
+  "results/ft_quant_q3ns0*.json",
+  "results/ft_quant_abn*.json",
+  "results/ft_quant_q3cs0*.json"
+ ]
+}

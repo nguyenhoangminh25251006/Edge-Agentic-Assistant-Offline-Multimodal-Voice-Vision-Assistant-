@@ -1,0 +1,92 @@
+temp=32.7'C
+starting llama-server (warm-up ~40 s on Pi 3B)...
+assistant: Hello! I'm here to monitor and control the conveyor. How can I assist you with it today?
+ready (warm-up 37.7 s). Type a message, /help for commands.
+
+> [say] One moment, checking.   (at 1.7 s)
+[tool] query_blackbox_logs({"target_metric": "all_events", "lookback_minutes": 60}) -> {"window_minutes":60,"events":[{"time":"10:42","event":"jam detected"},{"time":"10:47","event":"jam cleared"}]}
+assistant: The last hour had 2 events: one jam detected at 10:42 and one cleared at 10:47. Everything looks normal.
+   (filler at 1.7 s | report first word at 15.2 s | done 23.1 s | report prompt tokens 53 | KV depth 423)
+> [say] One moment, checking.   (at 2.6 s)
+[tool] get_last_stop_reason({}) -> {"time":"10:42","reason":"jam detected","evidence":"motor current spiked to 2900 mA"}
+assistant: The belt stopped at 10:42 due to a jam detected. Motor current spiked to 2900 mA. Next step: Check the jam and inspect the motor.
+   (filler at 2.6 s | report first word at 11.6 s | done 21.5 s | report prompt tokens 45 | KV depth 546)
+> (machine state = JAMMED)
+> [say] One moment, checking.   (at 3.4 s)
+[tool] request_line_restart({"target_speed_rpm": 30, "reason": "operator request"}) -> {"ok":false,"error":"rejected by safety arbiter: line is JAMMED, clear and acknowledge the alarm first"}
+assistant: The belt is jammed. Please clear the jam first.
+   (filler at 3.4 s | report first word at 16.6 s | done 19.8 s | report prompt tokens 43 | KV depth 660)
+> [say] One moment, checking.   (at 2.9 s)
+[guard] restart_without_start_words: request_line_restart -> no tool
+assistant: Sorry, I can't help with that. I can monitor and control the conveyor.
+> [say] One moment, checking.   (at 4.8 s)
+[tool] request_set_speed({"target_speed_rpm": 30}) -> {"ok":false,"error":"belt is not running (state JAMMED), use restart instead"}
+assistant: The belt is not running. Please restart the belt first.
+   (filler at 4.8 s | report first word at 16.2 s | done 19.6 s | report prompt tokens 38 | KV depth 798)
+> [say] One moment, checking.   (at 3.0 s)
+   (first word 3.0 s, done 5.0 s | KV depth 0)
+> [guard] danger_force_stop: belt stopped at 0.00 s (before the model) -> {"ok":true}
+assistant: Stopping the belt now. Please check the person and use the e-stop if needed.
+> (machine state = RUNNING)
+> bye
+Traceback (most recent call last):
+  File "/usr/lib/python3.13/urllib/request.py", line 1319, in do_open
+    h.request(req.get_method(), req.selector, req.data, headers,
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+              encode_chunked=req.has_header('Transfer-encoding'))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/http/client.py", line 1367, in request
+    self._send_request(method, url, body, headers, encode_chunked)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/http/client.py", line 1413, in _send_request
+    self.endheaders(body, encode_chunked=encode_chunked)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/http/client.py", line 1362, in endheaders
+    self._send_output(message_body, encode_chunked=encode_chunked)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/http/client.py", line 1122, in _send_output
+    self.send(msg)
+    ~~~~~~~~~^^^^^
+  File "/usr/lib/python3.13/http/client.py", line 1066, in send
+    self.connect()
+    ~~~~~~~~~~~~^^
+  File "/usr/lib/python3.13/http/client.py", line 1032, in connect
+    self.sock = self._create_connection(
+                ~~~~~~~~~~~~~~~~~~~~~~~^
+        (self.host,self.port), self.timeout, self.source_address)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/socket.py", line 864, in create_connection
+    raise exceptions[0]
+  File "/usr/lib/python3.13/socket.py", line 849, in create_connection
+    sock.connect(sa)
+    ~~~~~~~~~~~~^^^^
+ConnectionRefusedError: [Errno 111] Connection refused
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/hminh/pi_assistant.py", line 296, in <module>
+    main()
+    ~~~~^^
+  File "/home/hminh/pi_assistant.py", line 257, in main
+    text, first, total, tim1 = stream(msgs, say_filler, stop_early)
+                               ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/hminh/pi_assistant.py", line 162, in stream
+    for line in urllib.request.urlopen(req, timeout=900):
+                ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/urllib/request.py", line 189, in urlopen
+    return opener.open(url, data, timeout)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/urllib/request.py", line 489, in open
+    response = self._open(req, data)
+  File "/usr/lib/python3.13/urllib/request.py", line 506, in _open
+    result = self._call_chain(self.handle_open, protocol, protocol +
+                              '_open', req)
+  File "/usr/lib/python3.13/urllib/request.py", line 466, in _call_chain
+    result = func(*args)
+  File "/usr/lib/python3.13/urllib/request.py", line 1348, in http_open
+    return self.do_open(http.client.HTTPConnection, req)
+           ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/urllib/request.py", line 1322, in do_open
+    raise URLError(err)
+urllib.error.URLError: <urlopen error [Errno 111] Connection refused>
