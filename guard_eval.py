@@ -34,13 +34,15 @@ def rescore_saved(path):
     blocked_real, changed = [], []
     for r in rows:
         c = CASES[r["id"]]
-        call = {"name": r["pred"], "arguments": {}} if r["pred"] else None
+        # gọi tool nhưng sai cú pháp (dạng ngắn v2kc/v2kd: "alarm break") -> coi như tên bịa, backend không chạy gì
+        call = {"name": r["pred"] or "<invalid>", "arguments": {}} if r["pred"] or r.get("called") else None
         new, why = guard(c["context"]["user_prompt"], state_of(c), call)
         ok, called = r["ok"], r["called"]
-        if why in ("stop_off_topic", "restart_off_topic", "restart_without_start_words", "unknown_tool"):
+        if why in ("stop_off_topic", "restart_off_topic", "restart_without_start_words", "unknown_tool", "speed_off_topic"):
             called = False
             ok = r["tool"] is None
-            if r["tool"] in ("request_line_stop", "request_line_restart"):
+            if r["tool"] in ("request_line_stop", "request_line_restart") or \
+                    (r["tool"] == "request_set_speed" and r["pred"] == "request_set_speed"):   # lệnh tốc độ ĐÚNG bị chặn
                 blocked_real.append(r["id"])
             changed.append((r["id"], c["context"]["user_prompt"], r["tool"], r["pred"], "-> no tool"))
         elif why in ("restart_while_running", "restart_without_start_words_to_speed"):

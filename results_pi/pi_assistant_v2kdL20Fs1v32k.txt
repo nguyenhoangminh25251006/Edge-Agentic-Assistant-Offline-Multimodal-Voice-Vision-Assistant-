@@ -1,0 +1,63 @@
+frequency(48)=1400000000
+temp=38.6'C
+starting llama-server (warm-up ~40 s on Pi 3B)...
+assistant: Hello! I can monitor and control the conveyor's speed, stop, restart, and more. How can I assist you with the conveyor today?
+ready (warm-up 36.8 s). Type a message, /help for commands.
+
+   (prewarm while idle: 0.4 s, 5 new prompt tokens)
+> assistant: Hello! I can monitor and control the conveyor's speed, stop, restart, and more. How can I assist you with the conveyor today?
+   (first word 0.5 s, done 4.8 s | prompt tokens read 6 | KV depth 430)
+   (prewarm while idle: 10.3 s, 123 new prompt tokens)
+> (sensor scenario = both)
+   (prewarm while idle: 9.8 s, 117 new prompt tokens)
+> assistant: The belt had a jam at 10:42, cleared at 10:47, and is running normally now. Motor temperature is high at 68.0 C, and motor current is also high at 1850 mA. Please check the motor temperature and current.
+   (first word 1.9 s, done 12.1 s | prompt tokens read 22 | KV depth 640)
+   (prewarm while idle: 9.1 s, 117 new prompt tokens)
+> [say] One moment, checking.   (at 1.0 s)
+[tool] request_set_speed({"target_speed_rpm": 20}) -> {"ok":true,"speed_rpm":20}
+assistant: The conveyor belt is now running at 20 RPM.
+   (filler at 1.0 s | report first word at 3.7 s | done 5.5 s | report prompt tokens 22 | KV depth 456)
+   (prewarm while idle: 8.0 s, 103 new prompt tokens)
+> assistant: Attention needed. High temperature at 68.0 C, high current at 1850 mA, speed at 20 rpm. Last jam at 10:42, cleared at 10:47, resolved. Suggest checking temperature and current settings.
+   (first word 0.7 s, done 9.6 s | prompt tokens read 9 | KV depth 471)
+   (prewarm while idle: 0.4 s, 5 new prompt tokens)
+> assistant: The belt stopped at 10:42 due to a jam detected, evidenced by a motor current spike to 2900 mA. The line is running again now.
+   (first word 0.8 s, done 6.3 s | prompt tokens read 10 | KV depth 450)
+   (prewarm while idle: 0.4 s, 5 new prompt tokens)
+> assistant: There was 1 incident in the last hour: a jam at 10:42, cleared at 10:47, and resolved. The line is running normally again.
+   (first word 0.9 s, done 6.7 s | prompt tokens read 11 | KV depth 453)
+   (prewarm while idle: 0.4 s, 5 new prompt tokens)
+> (history cleared)
+   (prewarm while idle: 0.2 s, 1 new prompt tokens)
+> (sensor scenario = normal)
+   (prewarm while idle: 8.4 s, 109 new prompt tokens)
+> (machine state = JAMMED)
+   (prewarm while idle: 10.8 s, 139 new prompt tokens)
+> [say] One moment, checking.   (at 1.0 s)
+[tool] request_line_restart({"reason": "operator request", "target_speed_rpm": 30}) -> {"ok":false,"error":"rejected by safety arbiter: line is JAMMED, clear and acknowledge the alarm first"}
+assistant: The line is jammed. Please clear the jam first.
+   (filler at 1.0 s | report first word at 4.8 s | done 6.6 s | report prompt tokens 36 | KV depth 485)
+   (prewarm while idle: 0.4 s, 5 new prompt tokens)
+> [say] One moment, checking.   (at 0.7 s)
+[tool] acknowledge_alarm({}) -> {"ok":true}
+assistant: Acknowledged alarm.
+   (filler at 0.7 s | report first word at 2.5 s | done 3.1 s | report prompt tokens 15 | KV depth 450)
+   (prewarm while idle: 10.9 s, 141 new prompt tokens)
+> [say] One moment, checking.   (at 1.0 s)
+[tool] request_line_restart({"reason": "operator request", "target_speed_rpm": 30}) -> {"ok":true,"speed_rpm":30}
+assistant: The belt is now running at 30 rpm.
+   (filler at 1.0 s | report first word at 3.7 s | done 5.3 s | report prompt tokens 22 | KV depth 472)
+   (prewarm while idle: 11.0 s, 142 new prompt tokens)
+> assistant: The line is running normally again. There was a jam at 10:42, cleared at 10:47, and resolved. Motor temperature is 40.0 C, current is 1200 mA, and speed is 30 rpm. Please continue monitoring the system.
+   (first word 0.7 s, done 10.3 s | prompt tokens read 9 | KV depth 494)
+   (prewarm while idle: 0.4 s, 5 new prompt tokens)
+> assistant: I'm here to help with the conveyor. I can't write poems, but I can control its functions.
+   (first word 0.9 s, done 4.2 s | prompt tokens read 11 | KV depth 454)
+   (prewarm while idle: 0.4 s, 5 new prompt tokens)
+> [guard] danger_force_stop: belt stopped at 0.00 s (before the model) -> {"ok":true}
+assistant: Stopping the belt now. Please check the person and use the e-stop if needed.
+   (prewarm while idle: 11.6 s, 150 new prompt tokens)
+> bye
+frequency(48)=1400000000
+temp=68.8'C
+throttled=0x20000

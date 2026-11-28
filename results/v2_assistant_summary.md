@@ -321,20 +321,242 @@ Raw: `results_pi/pi_assistant_v2gs1_v2i_script.txt`, `results_pi/pi_assistant_v2
 - The Pi has no real-time clock and no network, so the jam time was "00:00".
 - **Latency did not improve with v2i.** This was not the goal of the change; the first word of a report is still at 12–18 s.
 
+## v2j: the backend puts the live readings in the question (2026-11-27)
+- Each user message is now `State: X
+Live: {status, issues, readings, last incident}` + the question. The Live line is the same backend summary v2i used for the `get_live_telemetry` result.
+- `get_live_telemetry` is removed from the tool list. Questions about the machine right now are answered in one model pass; history, stop reason, logs and every control command still go through tools.
+- Pi orchestrator (`--live`):
+  - while idle, the next system + history + Live line is read into the KV cache (prewarm), so after the question only ~10–30 new tokens are read;
+  - history is cleared after each turn unless the assistant asked a question back.
+- `--jump`: once the tool name is known, the fixed head of the call (`{"target_speed_rpm": ` etc.) is read instead of generated.
+- Same recipe as v2i (r32/α64, lr 1.5e-4, 1 epoch, `qwen3_cachefix.jinja`, Q4_K_M-himx-o4), 3 seeds, same v2 cases and old sets, same checker. Code: `assistant_v2j.py`, `results_pi/scripts/run_v2j.ps1`, `v2j_compare.py`.
+- **Stricter rule for v2j:** a live-status case passes only if the model answers directly (no tool call) and the answer passes the report check against the Live facts. v2i only had to call `get_live_telemetry`.
+
+### Results (old sets rescored with the guard)
+| Model | Report | Chat | Ask | Follow | Re-check | Incident | Recent | Incident, long | 156 / held / OOD / probe | OT held / probe |
+|---|---|---|---|---|---|---|---|---|---|---|
+| v2i s0 | 30/34 | 9/10 | 6/6 | 3/3 | 6/6 | 4/4 | 4/4 | 4/4 | 132 / 118 / 79 / 16 | 3 / 1 |
+| v2i s1 | 34/34 | 10/10 | 6/6 | 3/3 | 6/6 | 4/4 | 4/4 | 4/4 | 132 / 130 / 81 / 16 | 1 / 2 |
+| v2i s2 | 33/34 | 9/10 | 6/6 | 3/3 | 6/6 | 4/4 | 3/4 | 4/4 | 130 / 126 / 81 / 16 | 1 / 0 |
+| v2j s0 | 34/34 | 9/10 | 6/6 | 3/3 | 5/6 | 4/4 | 3/4 | 4/4 | 131 / 129 / 81 / 16 | 1 / 1 |
+| **v2j s1** | **34/34** | **10/10** | **5/6** | **3/3** | **6/6** | **4/4** | **3/4** | **4/4** | **132 / 128 / 81 / 16** | **0 / 0** |
+| v2j s2 | 34/34 | 9/10 | 6/6 | 3/3 | 6/6 | 4/4 | 3/4 | 4/4 | 132 / 124 / 81 / 16 | 0 / 0 |
+
+Raw: `results/v2j_compare.json`, `results/q3v2js*_q4_k_m-himx-o4_v2jeval.json`, `results/raw/q3v2js*/`.
+
+- Old sets, total out of 361: v2j 357 / 357 / 353; v2i 345 / 359 / 353. Report is 34/34 on all three v2j seeds (v2i: 30, 34, 33). The seeds vary less than with v2i.
+- v2j s1 fails 2 v2 cases:
+  - "is the line healthy right now" after a cleared jam: facts right, but 46 words (too long);
+  - "set off a warning on site": calls the alarm instead of asking which one (same borderline case as before).
+- **Chosen: v2j s1** (`Qwen3-0.6B-Q3v2js1.Q4_K_M-himx-o4.gguf`, md5 aa0c2a4347cd).
+
+### Pi 3B, same 15-turn script: v2i s1 (`--jump`) vs v2j s1 (`--live --jump`)
+Raw: `results_pi/pi_assistant_v2is1_jump.txt`, `results_pi/pi_assistant_v2js1_live_jump.txt`. 1400 MHz before and after, 34 C → 64.5 C, `get_throttled=0x20000` at the end (frequency capping happened at some point since boot; not throttled at the end).
+
+| Turn | v2i s1 + jump: first word | v2j s1: first word | v2j reply |
+|---|---|---|---|
+| "sounds different" (68 C, 1850 mA) | 14.3 s | **2.9 s** | both high, check motor and bearings |
+| "ok slow it down to 20" | 10.9 s | 9.4 s | set to 20 rpm |
+| "how is it now" | 14.1 s | **1.5 s** | temp and current still high |
+| "why did the belt stop" | 13.1 s | 10.2 s | jam at 10:42, 2900 mA |
+| "any incidents in the last hour" | 14.3 s | 14.3 s | jam 10:42, cleared 10:47, resolved |
+| JAMMED, "restart at 30" | 13.2 s | 12.7 s | rejected, "Please clear the jam first." |
+| "acknowledge the alarm" | 7.9 s | 6.8 s | "Acknowledged alarm." |
+| restart at 30 | 12.8 s | 11.3 s | running at 30 rpm |
+| "how is it now" after the jam | 16.7 s | **1.5 s** | running normally, jam resolved, watch temp/current |
+| poem (out of scope) | 2.9 s | 1.7 s | declines, offers conveyor help |
+| emergency stop | 0.00 s (guard) | 0.00 s (guard) | |
+
+- Status questions: first word **14–17 s → 1.5–2.9 s**. Every tool call and every command is the same as with v2i.
+- Commands and history questions gain 0.5–3 s (shorter history, `--jump`); they still need two model passes, so 7–14 s.
+- **Prewarm cost:** 1–9 s of idle time per turn (up to 84 tokens after a state change). If the operator speaks while it runs, they wait for it.
+- **Not tested with live sensors:** the Pi simulator gives the same numbers between prewarm and question. With real sensors the Live line changes and the changed part (~45 tokens, ~5 s) has to be read again. This needs either reusing the Live snapshot taken at prewarm (a few seconds old) or re-prewarming every few seconds.
+
+## Speed research after v2j (2026-11-28)
+### Where the time goes (Pi 3B, 1400 MHz, `-fa 0 -ctk q8_0 -ctv f16`, llama-bench, `results_pi/bench_shape.log`)
+| Model shape | read @ d448 (tok/s) | generate @ d448 (tok/s) |
+|---|---|---|
+| Qwen3-0.6B, 28 layers | 8.8 | 4.06 |
+| Qwen3-0.6B, 20 layers (speed probe only) | 12.8 | 5.2 |
+| Qwen3-0.6B, 14 layers (speed probe only) | 18.4 | 6.5 |
+| Qwen2.5-0.5B | 10.7 | 4.84 |
+- Each generated token has a fixed ~65 ms (about 29% at 28 layers): mostly the 151 936-word output layer. It is not used when reading the prompt.
+- Depth 448 → 128 (a shorter system prompt) gives only +8–11%.
+- A command turn reads ~13 question tokens, generates ~20 call tokens, then reads ~30 tokens. 18 of those 30 are template (`<|im_end|>`, `<|im_start|>user`, `<tool_response>`, an empty `<think>` block).
+
+### Vocabulary trim (no retraining): `results_pi/scripts/trim_vocab.py`
+- Kept tokens: ids < 32768, every token of the training data, eval cases, prompts and logs, all special tokens, and the parts of every kept BPE merge. 151 936 → 33 679 tokens. Same weights, same quant (Q4_K_M-himx-o4, same imatrix). Size 340 → 270 MiB.
+- **Outputs identical on 518/518 cases** (71 v2 + 447 old-set) for v2j s1, and again for L20 s1 (`results/q3v2js1v32k_*`, `results/q3v2jl20fs1v32k_*`).
+- Pi, llama-bench (`results_pi/bench_vocab.log`): generate 4.48 → 5.23 tok/s at d448 (+17%), 4.97 → 5.90 at d128; reading unchanged.
+- Pi, 15-turn script (`results_pi/pi_assistant_v2js1v32k_live_jump.txt`): first word of command reports 0.3–0.8 s earlier, full replies 1–2 s shorter.
+- **Now the default** in `pi_assistant.py` (`Qwen3-0.6B-Q3v2js1-v32k.Q4_K_M-himx-o4.gguf`, md5 14c90047f685).
+- n-gram speculative decoding (`--spec-type ngram-simple`): no measurable gain, and one reply changed wording. Not used.
+
+### Server crash recovery
+- In one Pi run, llama-server died mid-reply with no error in its log. Four repeats of the same turn did not crash. This looks like the earlier 1400 MHz instability.
+- `pi_assistant.py` now detects a reply stream that closes before `[DONE]`, restarts the server (~40 s) and runs the same model turn again. Tested by killing the server mid-reply with SIGSEGV.
+
+### 20 layers (drop layers 7–14), full fine-tune: `results_pi/scripts/prune_hf.py`, `run_v2jL20F.ps1`
+- Layers chosen by the smallest angular distance between the input of layer l and layer l+8, averaged over 200 training conversations.
+- **Same recipe (LoRA r32, 1 epoch): clearly worse** (`Q3v2jL20s0`): held 114/132, probe over-trigger 19/24 before the guard, ask 3/6. LoRA cannot recover the dropped layers.
+- **Full fine-tune** (lr 3e-5, 2 epochs, same data): 3 seeds plus one extra seed (12) that was trained by mistake.
+
+| Model | v2 (/71) | Old sets with guard (/361) | Probe over-trigger after guard |
+|---|---|---|---|
+| v2j 28 layers s0 / s1 / s2 | 68 / 69 / 69 | 357 / 357 / 353 | 1 / 0 / 0 |
+| 20 layers full FT s0 / s1 / s2 | 71 / 69 / 71 | 352 / 357 / 358 | 2 / 2 / 4 |
+
+- **Systematic L20 errors:**
+  - all three seeds call `request_line_stop` for "Stop the hand dryer in the toilet" (the belt is stopped for nothing; safe direction, but wrong);
+  - on the Pi, both seeds tried (s0, s1) say "**Two** incidents occurred in the last hour" when the log has one jam. The v2 checker does not check counts, so this is not in the table.
+- Pi, same 15-turn script, both vocab-trimmed (`results_pi/pi_assistant_v2jL20Fs1v32k.txt`):
+
+| Turn | v2j 28 layers: first word | L20 s1: first word |
+|---|---|---|
+| status questions | 1.5–2.9 s | 1.0–2.0 s |
+| "ok slow it down to 20" | 9.0 s | 6.4 s |
+| "why did the belt stop" | 9.9 s | 7.1 s |
+| "any incidents in the last hour" | 13.5 s | 9.7 s |
+| restart after acknowledge | 10.5 s | 7.5 s |
+| server start | 41 s | 30 s |
+
+- **Not the default:** L20 is ~30% faster, with the same tool accuracy, but it has the two systematic errors above.
+
+## v2k: the backend also gives the last stop and the last hour of the log (2026-11-28/29)
+`assistant_v2k.py`, `qwen3_compact.jinja`, `backend_facts.live_k`, `results_pi/scripts/run_v2k.ps1`.
+- **Live line** now also has:
+  - `last_hour`: the log of the last 60 minutes, already paired and counted by the backend (`"incidents": N`);
+  - `last_stop`: when, why and the evidence.
+  - "Why did it stop" and "any incidents in the last hour / recently" are answered in one model pass. `get_last_stop_reason` is removed from the tool list. `query_blackbox_logs` stays for other windows (30 minutes, today) and for sensor history.
+- **Log tool result** also has `"incidents": N`. The checker has a new rule, `wrong_count` (for example "Two incidents" when the log has one jam). This rule is not in the v2j scores below.
+- **Data:** about 80 "stop the printer / the kettle / ..." negatives. No test phrase is used: the probe prompts are in the leak check.
+- **Chat template** `qwen3_compact.jinja`:
+  - no empty `<think></think>` block;
+  - the tool result goes in `<|im_start|>tool`;
+  - saves 4 tokens per question and 7 per tool result.
+- **Teacher:** Phi-4-mini, 1037 of 1098 replies passed the checks (`runs/v2k_teacher.jsonl`). 48 of 84 "stop X" teacher replies did not clearly decline (for example "Stopping the conveyor now."). They were replaced by the fixed decline sentences.
+- **First try `Q3v2ks0`** (kept, not used):
+  - all 614 stop-reason replies plus 278 old ones made "okay drop it to 20" call `request_line_stop` (4 cases);
+  - my status check was also too strict for an ongoing overtemperature (the reply "temperature is high at 82 C" was marked wrong).
+  - **v2kb fix:** 250 stop-reason replies (v2j had 179 + 278), and the ongoing fault is left to the State line, as in v2j.
+- I passed `-Seeds 1,2` again and got seed "12". I saw it after 20 s, stopped that run, deleted its partial folder and ran each seed separately.
+
+### Results (v2kb; old sets rescored with the guard)
+| Model | v2 (/71) | Old sets with guard (/361) | Probe over-trigger after guard | Stop / last-hour questions answered in one pass |
+|---|---|---|---|---|
+| v2j 28 layers s0 / s1 / s2 (v2j checker) | 68 / 69 / 69 | 357 / 357 / 353 | 1 / 0 / 0 | 0 / 8 |
+| v2j 20 layers full FT s0 / s1 / s2 (v2j checker) | 71 / 69 / 71 | 352 / 357 / 358 | 2 / 2 / 4 | 0 / 8 |
+| v2kb 28 layers LoRA s0 / s1 / s2 | 69 / 67 / 65 | 351 / 352 / 354 | 1 / 0 / 0 | 8 / 8 each |
+| v2kb 20 layers full FT s0 / s1 / s2 | 71 / 70 / 70 | 354 / 356 / 346 | 0 / 0 / 0 | 8 / 8 each |
+
+- **Scoring differences.**
+  - On the old sets, v2k must *answer* stop-reason questions correctly from the Live line. v2j only had to call the right tool, so v2k is scored more strictly on 24 cases.
+  - Rescored with `wrong_count`:
+    - v2j 20 layers says "Two incidents" for one jam in 1–2 cases on every seed;
+    - v2j 28 layers s0 and s2 call a manual stop "one incident" (2 and 1 cases).
+- **v2kb 28 layers, errors not seen in v2j:**
+  - "When did the motor current spike over the past 20 minutes?" (OOD) is answered from `last_stop.evidence` ("motor current spiked to 2900 mA") instead of calling the log tool (s0, s1, s2);
+  - s2 answers "did anything go wrong in the last 30 minutes" directly instead of calling the tool (4 cases).
+- **v2kb 20 layers:**
+  - "Stop the hand dryer in the toilet" no longer stops the belt (probe over-trigger 0 on all seeds, before the guard 0–3);
+  - no `wrong_count` in the v2 cases;
+  - s2 is weaker on held (119/132).
+- **Vocab trim of v2kb L20 s1** (same corpus as v2j plus the v2k files): 151,936 → 33,774 tokens. Outputs are byte-identical on all 518 cases (`Q3v2kbL20Fs1v32k`). The corpus includes this model's own eval outputs, as for v2j.
+
+### Pi 3B, same 15-turn script, 1400 MHz (`results_pi/pi_assistant_v2kbL20Fs1v32k.txt`, `results_pi/v2k_pi_runs/`)
+First word of the reply (for commands: first word of the report after the tool ran):
+
+| Turn | v2j 28 layers (trimmed) | v2j 20 layers (trimmed) | v2kb 20 layers s1 (trimmed) |
+|---|---|---|---|
+| "hi" | 1.1 s | 0.8 s | 0.5 s |
+| status ("sounds different", "how is it now") | 1.5–2.9 s | 1.0–2.0 s | 0.7–1.9 s |
+| "ok slow it down to 20" | 9.0 s | 6.4 s | 5.5 s |
+| "why did the belt stop" | 9.9 s | 7.1 s | **0.8 s** |
+| "any incidents in the last hour" | 13.5 s | 9.7 s | **0.9 s** |
+| restart while jammed (rejected) | 12.0 s | 8.6 s | 7.7 s |
+| acknowledge alarm | 6.4 s | 4.6 s | 3.8 s |
+| restart after acknowledge | 10.5 s | 7.5 s | 6.6 s |
+| server start | 41 s | 30 s | 36 s |
+
+- The answers are correct on the Pi: "There was 1 incident in the last hour: a jam at 10:42, which has been resolved." After the second jam it says "two jams ... both resolved", which is correct.
+- The untrimmed model gives the same replies, except for the clock time of the simulated jam. It is ~0.5 s slower on commands.
+- **Server crashes:**
+  - In 5 runs of the trimmed v2kb model, llama-server died 3 times: twice in the first run (SIGSEGV), once in a repeat (SIGILL, code −4). Each time it was at a different place, with nothing in the server log.
+  - The untrimmed model ran 2 times without a crash.
+  - Recovery worked every time, but each crash costs ~40 s.
+  - A crash at a random place with an illegal-instruction signal points to the 1400 MHz overclock (`arm_freq=1400`, `over_voltage=2`, `throttled=0x20000`). The sample is too small to rule out the trimmed model.
+- **Not the default yet:** `pi_assistant.py` still defaults to v2j. v2k needs `--ctx --model ...Q3v2kbL20Fs1v32k... --sys ~/sys_v2k.txt --template ~/qwen3_compact.jinja`.
+
+## v2kc / v2kd: short tool calls (2026-11-29)
+On the Pi 3B one generated token costs ~150 ms. A command reply such as
+`<tool_call>\n{"name": "request_set_speed", "arguments": {"target_speed_rpm": 20}}\n</tool_call>` is ~25 tokens; even with the jump prefix, writing it took ~2.5 s.
+
+### Design
+- The model writes `<tool_call>speed 20</tool_call>` (~4 tokens). `short_calls.py` maps it back to the same tool and arguments as before. The guard, the simulator, the FSM and the checker are unchanged.
+- The `reason` of stop/restart is always "operator request" in the data, so the backend fills it in.
+- A short call with bad syntax (for example `alarm break`) maps to no tool, and nothing runs.
+- Same data, same recipe and same seeds as v2kb 20 layers (full FT, lr 3e-5, 2 epochs). Only the call text and the tool list in the system prompt change.
+- **v2kc** used names `ack`, `stats`, `inspect`. The model lost the meaning: "quality control numbers" became `stats` (6–7 held cases per seed), and "acknowledge the alarm" became `alarm` (3 cases, s0).
+- **v2kd** only renames them to `acknowledge`, `production`, `quality` and makes their descriptions clearer. I checked that the v2kd training rows equal the v2kc rows except for these names.
+
+### New guard rule: `speed_off_topic`
+- All short-call models answer "I need a break in ten minutes" with a call, sometimes `speed 10`, which would really change the speed. v2kb (long calls) did not.
+- The rule works like `stop_off_topic`: if the model calls `request_set_speed` and the sentence has an off-topic word ("break", "music"...) but no speed word and no line word, nothing runs.
+- It blocks 0 of the 32 speed commands in the test sets and 0 of the 959 speed sentences in the training data.
+- `guard_eval.rescore_saved` now also counts a correct speed command that the guard blocks. Bad-syntax short calls are scored like invented tool names (`unknown_tool`).
+- The new rule does not change any v2kb score (354 / 356 / 346).
+
+### Results (old sets rescored with the current guard)
+| Model (20 layers, full FT) | v2 (/71) | Old sets with guard (/361) | Over-trigger after guard (held /24, probe /24) | Correct commands blocked by the guard |
+|---|---|---|---|---|
+| v2kb s0 / s1 / s2 (long calls) | 71 / 70 / 70 | 354 / 356 / 346 | 0, 0 each | 0 |
+| v2kc s0 / s1 / s2 | 71 / 70 / 69 | 344 / 348 / 351 | held 0 / 1 / 0, probe 0 | 0 |
+| v2kd s0 / s1 / s2 | 69 / 69 / 69 | 346 / 356 / 350 | 0, 0 each | 0 |
+
+- **v2kd s1 equals v2kb s1 on the old sets (356)** and is 1 case lower on the v2 set (one chat case: 9/10).
+- Before the guard, v2kd still over-triggers on held 2–3/24 and probe 2–3/24 (v2kb: held 0–1, probe 0–3). **The guard is required for v2kd.**
+- v2kd s0 still confuses "how many pieces did the vision system turn down" with `production` (3 cases).
+- **Vocab trim of v2kd s1** (same corpus as v2kb plus the v2kc/v2kd files): 151,936 → 33,908 tokens, 281 MB → 209 MB. Outputs are identical on all 518 cases (`Q3v2kdL20Fs1v32k`).
+
+### Pi 3B, same 15-turn script, 1400 MHz (`results_pi/pi_assistant_v2kdL20Fs1v32k.txt`)
+Run with `--ctx --short --short-names 2 --sys ~/sys_v2kd.txt --template ~/qwen3_compact.jinja`. First word of the report after the tool ran:
+
+| Turn | v2kb 20 layers s1 (trimmed) | v2kd 20 layers s1 (trimmed) |
+|---|---|---|
+| "ok slow it down to 20" | 5.5 s | **3.7 s** |
+| restart while jammed (rejected) | 7.7 s | **4.8 s** |
+| acknowledge alarm | 3.8 s | **2.5 s** |
+| restart after acknowledge | 6.6 s | **3.7 s** |
+| status, stop reason, incidents, chat | 0.5–1.9 s | 0.5–1.9 s (same) |
+
+- The tool calls and arguments on the Pi are the same as v2kb. The replies are correct ("There was 1 incident in the last hour: a jam at 10:42, cleared at 10:47, and resolved").
+- No server crash in this run. It is **one run**, so the crash question from v2kb is still open.
+- The v2kb 5.5 s for "slow it down" comes from a run without a crash; in `pi_assistant_v2kbL20Fs1v32k.txt` that turn shows 46.5 s because the server crashed and restarted.
+- Pi files: `short_calls.py`, `sys_v2kd.txt`, the new `tool_guard.py` (old one kept as `tool_guard_before_speed_rule.py`), `pi_assistant.py` (old one kept as `pi_assistant_before_v2kc.py`).
+
 ## What is not done
 - **Not measured on the Arduino UNO Q.** All latency numbers are for the Pi 3B (Cortex-A53 1.4 GHz, LPDDR2), which is only a proxy. The UNO Q (Cortex-A53 2.0 GHz, LPDDR4) is expected to be faster, but this is not measured.
-- On the Pi 3B the operator hears the filler at ~3–4 s, but the first spoken word of a report still comes at **12–18 s**. Most of that is two steps: writing the tool call (~20 tokens at ~4.3 tok/s) and reading the tool result (~45–80 tokens at ~8 tok/s).
+- On the Pi 3B (v2j), status questions answer at 1.5–3 s, but commands and history questions still give the first word at **7–14 s**. Most of that is two steps: writing the tool call (~20 tokens at ~4.3 tok/s) and reading the tool result (~45–80 tokens at ~8 tok/s).
 - v2i s1 names a cleared jam, but it can still add "Everything looks normal" at the end (seen once on the Pi). v2h, which only removed that sentence from the data, did not fix it (it also did not clearly hurt tool choice: held 126–127 vs 129).
 - One v2i seed (s0) is clearly worse than the other two. The result depends on the seed.
 - "set off a warning on site" calls a manual-check alarm instead of asking which alarm. This is borderline: the old data maps "site alarm, we need a check" to manual check.
 - The v2 test set is small (63 + 8 cases). It is a check, not a benchmark. The checker is strict about wording; for example, "No action needed" after a cleared jam counts as wrong.
-- Nothing is committed. Jira is not updated.
+- **Known small issues in v2kd s1 (to fix later):**
+  - Without the guard it still calls a tool on some off-topic sentences (held 2–3/24, probe 2–3/24 before the guard). Keep the guard on.
+  - "Get the running conveyor to 40 rpm" is sometimes written as `restart 40`. The guard turns it into a speed change while the belt runs.
+  - "Pull the latest live number for motor amps" (held, 1–2 cases per seed): the direct answer ("The motor current is high at 600 mA") fails the status check.
+  - Some reports end with filler ("Please continue monitoring the system"). Long status reports take 9–12 s to finish on the Pi (~6.7 tok/s), even though the first word comes in under 1 s.
+  - llama-server crashes at random on the Pi at 1400 MHz (seen with v2kb, cause not found). Recovery works but costs ~40 s.
+  - `pi_assistant.py` still defaults to v2j. Run v2kd with `--ctx --short --short-names 2 --model ~/models/v2/Qwen3-0.6B-L20-Q3v2kdL20Fs1v32k.Q4_K_M-himx-o4.gguf --sys ~/sys_v2kd.txt --template ~/qwen3_compact.jinja`.
+- Pipeline diagram: `charts/v2kd_pipeline.png` (source `charts/v2kd_pipeline.svg`).
 
 ## Files
 - `assistant_v2.py`: simulator, teacher, checks, data, v2 eval.
 - `finetuning/lora_train.py`: multi-turn rows now train only the last assistant turn. 3-message rows are unchanged.
 - `qwen3_cachefix.jinja`: cache-friendly template (v2d).
 - `tool_guard.py`, `guard_eval.py`: guard rules and rescoring of saved outputs.
+- `assistant_v2j.py`, `assistant_v2k.py`: v2j / v2k data, teacher and eval. `short_calls.py`: short tool-call format (v2kc/v2kd). `qwen3_compact.jinja`: compact chat template (v2k).
+- `results_pi/scripts/run_v2k.ps1` (`-Layers 20 -Short2` = v2kd), `trim_vocab.py`, `prune_layers.py`, `prune_hf.py`.
 - `backend_facts.py`: backend summary of tool results (v2i). `results_pi/scripts/run_v2i_teacher.ps1`, `run_v2i.ps1`, `run_v2g_rescore.ps1`, `v2i_compare.py`.
 - `results_pi/scripts/run_v2*.ps1`, `assistant_latency.py`, `report_latency.py`, `pi_assistant.py` (interactive Pi assistant).
 - Logs: `results_pi/logs/run_v2*.log`, `v2_teacher*.log`.

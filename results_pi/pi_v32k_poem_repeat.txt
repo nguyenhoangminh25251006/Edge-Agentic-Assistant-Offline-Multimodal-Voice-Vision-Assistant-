@@ -1,0 +1,27 @@
+temp=40.2'C
+starting llama-server (warm-up ~40 s on Pi 3B)...
+assistant: Hello! I'm here to monitor and control the conveyor. How can I assist you with it today?
+ready (warm-up 41.1 s). Type a message, /help for commands.
+
+   (prewarm while idle: 1.0 s, 9 new prompt tokens)
+> assistant: I'm here to help with the conveyor. I can't write poems, but I can monitor and control the conveyor's functions. How can I assist with it today?
+   (first word 1.7 s, done 8.7 s | prompt tokens read 15 | KV depth 378)
+   (prewarm while idle: 5.9 s, 54 new prompt tokens)
+> assistant: I'm here to help with the conveyor. I can't write poems, but I can monitor and control the conveyor's functions. How can I assist with it today?
+   (first word 1.7 s, done 8.7 s | prompt tokens read 15 | KV depth 472)
+   (prewarm while idle: 6.4 s, 54 new prompt tokens)
+> assistant: The conveyor belt is running normally with a motor temperature of 40.0 C, speed of 30 rpm, and current of 1200 mA. No issues reported.
+   (first word 1.6 s, done 10.5 s | prompt tokens read 13 | KV depth 569)
+   (prewarm while idle: 1.0 s, 9 new prompt tokens)
+> assistant: I'm here to help with the conveyor. I can't write poems, but I can monitor and control the conveyor's functions. How can I assist with it today?
+   (first word 1.7 s, done 8.7 s | prompt tokens read 15 | KV depth 378)
+   (prewarm while idle: 5.9 s, 54 new prompt tokens)
+> assistant: I'm here to help with the conveyor. I can't write poems, but I can monitor and control the conveyor's functions. How can I assist with it today?
+   (first word 1.8 s, done 8.8 s | prompt tokens read 16 | KV depth 473)
+   (prewarm while idle: 6.4 s, 54 new prompt tokens)
+> bye
+temp=65.0'C
+throttled=0x20000
+1.55.155.587 I slot print_timing: id  0 | task 218 |   graph reallocs =          0    /     0        (same size) / (changed size)
+1.55.155.814 I slot      release: id  0 | task 218 | stop processing: n_tokens = 526, truncated = 0
+1.55.157.979 I srv    operator(): operator(): cleaning up before exit...

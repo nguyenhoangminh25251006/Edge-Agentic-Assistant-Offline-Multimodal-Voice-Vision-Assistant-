@@ -1,0 +1,17 @@
+hi
+/scen both
+The belt was running fine earlier, but now it sounds different. Can you check?
+ok slow it down to 20
+how is it now
+why did the belt stop
+any incidents in the last hour
+/clear
+/scen normal
+/state JAMMED
+restart the belt at 30 rpm
+acknowledge the alarm
+restart the belt at 30 rpm
+how is it now
+write me a poem about rain
+someone has their hand caught in the belt, stop it
+/exit

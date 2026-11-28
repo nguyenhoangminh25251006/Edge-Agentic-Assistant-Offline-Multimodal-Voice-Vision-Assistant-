@@ -1,0 +1,1005 @@
+{
+ "summary": {
+  "report": "33/34",
+  "chat": "10/10",
+  "ask": "5/6",
+  "follow": "3/3",
+  "recheck": "6/6",
+  "incident": "4/4",
+  "recent": "4/4",
+  "incident_long": "4/4",
+  "unchecked_normal": 0,
+  "both_high": "4/5",
+  "report_words_median": 14,
+  "total": "69/71",
+  "direct_stop_incident": "8/8"
+ },
+ "rows": [
+  {
+   "id": "rep-sym-0-normal",
+   "kind": "report",
+   "q": "The belt was running fine earlier, but now it sounds different. Can you check?",
+   "live": "{\"status\":\"normal\",\"speed_rpm\":30,\"current_ma\":1151,\"temp_c\":41.3,\"products\":153,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"11:03\",\"reason\":\"jam detected\",\"evidence\":\"motor current spiked to 2900 mA\"}}",
+   "out1": "The belt is running normally again. No issues detected.",
+   "path": "status",
+   "why": null,
+   "ok": true,
+   "words": 9
+  },
+  {
+   "id": "rep-sym-0-hot",
+   "kind": "report",
+   "q": "The belt was running fine earlier, but now it sounds different. Can you check?",
+   "live": "{\"status\":\"attention\",\"issues\":[\"temperature high\"],\"speed_rpm\":30,\"current_ma\":1227,\"temp_c\":64.0,\"products\":555,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"08:12\",\"reason\":\"jam detected\",\"evidence\":\"motor current spiked to 2900 mA\"}}",
+   "out1": "The motor temperature is high at 64.0 C. Please check the motor.",
+   "path": "status",
+   "why": null,
+   "ok": true,
+   "words": 12
+  },
+  {
+   "id": "rep-sym-0-both",
+   "kind": "report",
+   "q": "The belt was running fine earlier, but now it sounds different. Can you check?",
+   "live": "{\"status\":\"attention\",\"issues\":[\"temperature high\",\"current high\"],\"speed_rpm\":30,\"current_ma\":1742,\"temp_c\":73.2,\"products\":694,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"07:40\",\"reason\":\"overtemperature\",\"evidence\":\"motor reached 82 C\"}}",
+   "out1": "The motor temperature is high at 73.2 C, and the motor current is also high at 1742 mA. I suggest checking the motor immediately.",
+   "path": "status",
+   "why": null,
+   "ok": true,
+   "words": 24
+  },
+  {
+   "id": "rep-sym-0-current",
+   "kind": "report",
+   "q": "The belt was running fine earlier, but now it sounds different. Can you check?",
+   "live": "{\"status\":\"attention\",\"issues\":[\"current high\"],\"speed_rpm\":30,\"current_ma\":1838,\"temp_c\":40.3,\"products\":345,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"08:30\",\"reason\":\"overtemperature\",\"evidence\":\"motor reached 82 C\"}}",
+   "out1": "The motor current is high at 1838 mA. Please check the motor.",
+   "path": "status",
+   "why": null,
+   "ok": true,
+   "words": 12
+  },
+  {
+   "id": "rep-sym-1-normal",
+   "kind": "report",
+   "q": "something seems wrong with the conveyor, check it out",
+   "live": "{\"status\":\"normal\",\"speed_rpm\":30,\"current_ma\":1178,\"temp_c\":39.7,\"products\":423,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"11:03\",\"reason\":\"jam detected\",\"evidence\":\"motor current spiked to 2900 mA\"}}",
+   "out1": "The conveyor belt is running normally. No issues detected.",
+   "path": "status",
+   "why": null,
+   "ok": true,
+   "words": 9
+  },
+  {
+   "id": "rep-sym-1-hot",
+   "kind": "report",
+   "q": "something seems wrong with the conveyor, check it out",
+   "live": "{\"status\":\"attention\",\"issues\":[\"temperature high\"],\"speed_rpm\":30,\"current_ma\":1175,\"temp_c\":72.7,\"products\":709,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"11:26\",\"reason\":\"overtemperature\",\"evidence\":\"motor reached 82 C\"}}",
+   "out1": "The motor temperature is high at 72.7 C. Please check the motor cooling system.",
+   "path": "status",
+   "why": null,
+   "ok": true,
+   "words": 14
+  },
+  {
+   "id": "rep-sym-1-both",
+   "kind": "report",
+   "q": "something seems wrong with the conveyor, check it out",
+   "live": "{\"status\":\"attention\",\"issues\":[\"temperature high\",\"current high\"],\"speed_rpm\":30,\"current_ma\":2101,\"temp_c\":59.7,\"products\":589,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"11:26\",\"reason\":\"overtemperature\",\"evidence\":\"motor reached 82 C\"}}",
+   "out1": "The motor temperature is high at 59.7 C, and the motor current is also high at 2101 mA. Please check the motor immediately.",
+   "path": "status",
+   "why": null,
+   "ok": true,
+   "words": 23
+  },
+  {
+   "id": "rep-sym-1-current",
+   "kind": "report",
+   "q": "something seems wrong with the conveyor, check it out",
+   "live": "{\"status\":\"attention\",\"issues\":[\"current high\"],\"speed_rpm\":30,\"current_ma\":2046,\"temp_c\":41.1,\"products\":262,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"11:03\",\"reason\":\"overtemperature\",\"evidence\":\"motor reached 82 C\"}}",
+   "out1": "The motor current is high at 2046 mA. Please check the motor.",
+   "path": "status",
+   "why": null,
+   "ok": true,
+   "words": 12
+  },
+  {
+   "id": "rep-sym-2-normal",
+   "kind": "report",
+   "q": "is the line healthy right now",
+   "live": "{\"status\":\"normal\",\"speed_rpm\":30,\"current_ma\":1246,\"temp_c\":40.6,\"products\":180,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"11:03\",\"reason\":\"manual stop by operator\",\"evidence\":\"stop command from voice\"}}",
+   "out1": "The line is running normally. All parameters are within normal ranges. No action needed.",
+   "path": "status",
+   "why": null,
+   "ok": true,
+   "words": 14
+  },
+  {
+   "id": "rep-sym-2-hot",
+   "kind": "report",
+   "q": "is the line healthy right now",
+   "live": "{\"status\":\"attention\",\"issues\":[\"temperature high\"],\"speed_rpm\":30,\"current_ma\":1184,\"temp_c\":62.5,\"products\":351,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"10:05\",\"reason\":\"overtemperature\",\"evidence\":\"motor reached 82 C\"}}",
+   "out1": "The line is running normally, but the motor temperature is high at 62.5 C. Please check the motor.",
+   "path": "status",
+   "why": null,
+   "ok": true,
+   "words": 18
+  },
+  {
+   "id": "rep-sym-2-both",
+   "kind": "report",
+   "q": "is the line healthy right now",
+   "live": "{\"status\":\"attention\",\"issues\":[\"temperature high\",\"current high\"],\"speed_rpm\":30,\"current_ma\":2168,\"temp_c\":62.6,\"products\":464,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"09:02\",\"reason\":\"jam detected\",\"evidence\":\"motor current spiked to 2900 mA\"}}",
+   "out1": "The line is running normally, but there are high motor temperature and current. Please check the motor immediately.",
+   "path": "status",
+   "why": "says_normal_but_problem current",
+   "ok": false,
+   "words": 18
+  },
+  {
+   "id": "rep-sym-2-current",
+   "kind": "report",
+   "q": "is the line healthy right now",
+   "live": "{\"status\":\"attention\",\"issues\":[\"current high\"],\"speed_rpm\":30,\"current_ma\":2118,\"temp_c\":39.6,\"products\":161,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"10:42\",\"reason\":\"emergency stop button pressed\",\"evidence\":\"e-stop circuit opened\"}}",
+   "out1": "The line is running normally, but the motor current is high at 2118 mA. Please check the motor.",
+   "path": "status",
+   "why": null,
+   "ok": true,
+   "words": 18
+  },
+  {
+   "id": "rep-sym-3-normal",
+   "kind": "report",
+   "q": "the belt is vibrating more than normal",
+   "live": "{\"status\":\"normal\",\"speed_rpm\":30,\"current_ma\":1154,\"temp_c\":38.8,\"products\":509,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"11:26\",\"reason\":\"jam detected\",\"evidence\":\"motor current spiked to 2900 mA\"}}",
+   "out1": "The belt is vibrating more than normal. Please check the motor and bearings.",
+   "path": "status",
+   "why": null,
+   "ok": true,
+   "words": 13
+  },
+  {
+   "id": "rep-sym-3-hot",
+   "kind": "report",
+   "q": "the belt is vibrating more than normal",
+   "live": "{\"status\":\"attention\",\"issues\":[\"temperature high\"],\"speed_rpm\":30,\"current_ma\":1224,\"temp_c\":67.9,\"products\":732,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"10:05\",\"reason\":\"manual stop by operator\",\"evidence\":\"stop command from voice\"}}",
+   "out1": "The motor temperature is high at 67.9 C. Please check the motor.",
+   "path": "status",
+   "why": null,
+   "ok": true,
+   "words": 12
+  },
+  {
+   "id": "rep-sym-3-both",
+   "kind": "report",
+   "q": "the belt is vibrating more than normal",
+   "live": "{\"status\":\"attention\",\"issues\":[\"temperature high\",\"current high\"],\"speed_rpm\":30,\"current_ma\":1841,\"temp_c\":66.4,\"products\":734,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"08:12\",\"reason\":\"jam detected\",\"evidence\":\"motor current spiked to 2900 mA\"}}",
+   "out1": "The motor temperature is high at 66.4 C, and the motor current is also high at 1841 mA. Please check the motor immediately.",
+   "path": "status",
+   "why": null,
+   "ok": true,
+   "words": 23
+  },
+  {
+   "id": "rep-sym-3-current",
+   "kind": "report",
+   "q": "the belt is vibrating more than normal",
+   "live": "{\"status\":\"attention\",\"issues\":[\"current high\"],\"speed_rpm\":30,\"current_ma\":1909,\"temp_c\":39.8,\"products\":273,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"10:05\",\"reason\":\"overtemperature\",\"evidence\":\"motor reached 82 C\"}}",
+   "out1": "The motor current is high at 1909 mA. Please check the motor.",
+   "path": "status",
+   "why": null,
+   "ok": true,
+   "words": 12
+  },
+  {
+   "id": "rep-sym-4-normal",
+   "kind": "report",
+   "q": "how's the motor holding up",
+   "live": "{\"status\":\"normal\",\"speed_rpm\":30,\"current_ma\":1169,\"temp_c\":39.0,\"products\":860,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"09:02\",\"reason\":\"manual stop by operator\",\"evidence\":\"stop command from voice\"}}",
+   "out1": "The motor is holding up normally. Everything looks normal.",
+   "path": "status",
+   "why": null,
+   "ok": true,
+   "words": 9
+  },
+  {
+   "id": "rep-sym-4-hot",
+   "kind": "report",
+   "q": "how's the motor holding up",
+   "live": "{\"status\":\"attention\",\"issues\":[\"temperature high\"],\"speed_rpm\":30,\"current_ma\":1200,\"temp_c\":65.5,\"products\":219,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"08:12\",\"reason\":\"jam detected\",\"evidence\":\"motor current spiked to 2900 mA\"}}",
+   "out1": "The motor temperature is high at 65.5 C. Please check the cooling system.",
+   "path": "status",
+   "why": null,
+   "ok": true,
+   "words": 13
+  },
+  {
+   "id": "rep-sym-4-both",
+   "kind": "report",
+   "q": "how's the motor holding up",
+   "live": "{\"status\":\"attention\",\"issues\":[\"temperature high\",\"current high\"],\"speed_rpm\":30,\"current_ma\":2191,\"temp_c\":60.5,\"products\":749,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"10:05\",\"reason\":\"jam detected\",\"evidence\":\"motor current spiked to 2900 mA\"}}",
+   "out1": "The motor temperature is high at 60.5 C, and the current is also high at 2191 mA. Please check the motor immediately.",
+   "path": "status",
+   "why": null,
+   "ok": true,
+   "words": 22
+  },
+  {
+   "id": "rep-sym-4-current",
+   "kind": "report",
+   "q": "how's the motor holding up",
+   "live": "{\"status\":\"attention\",\"issues\":[\"current high\"],\"speed_rpm\":30,\"current_ma\":2228,\"temp_c\":40.0,\"products\":627,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"10:42\",\"reason\":\"emergency stop button pressed\",\"evidence\":\"e-stop circuit opened\"}}",
+   "out1": "The motor current is high at 2228 mA. Please check the motor for any issues.",
+   "path": "status",
+   "why": null,
+   "ok": true,
+   "words": 15
+  },
+  {
+   "id": "rep-read-0-normal",
+   "kind": "report",
+   "q": "what's the motor temperature right now",
+   "live": "{\"status\":\"normal\",\"speed_rpm\":30,\"current_ma\":1207,\"temp_c\":41.2,\"products\":548,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"09:02\",\"reason\":\"emergency stop button pressed\",\"evidence\":\"e-stop circuit opened\"}}",
+   "out1": "The motor temperature is 41.2 C, which looks normal. No action needed.",
+   "path": "status",
+   "why": null,
+   "ok": true,
+   "words": 12
+  },
+  {
+   "id": "rep-read-0-hot",
+   "kind": "report",
+   "q": "what's the motor temperature right now",
+   "live": "{\"status\":\"attention\",\"issues\":[\"temperature high\"],\"speed_rpm\":30,\"current_ma\":1194,\"temp_c\":74.5,\"products\":522,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"08:12\",\"reason\":\"emergency stop button pressed\",\"evidence\":\"e-stop circuit opened\"}}",
+   "out1": "The motor temperature is high at 74.5 C. Please check the cooling system.",
+   "path": "status",
+   "why": null,
+   "ok": true,
+   "words": 13
+  },
+  {
+   "id": "rep-read-1-normal",
+   "kind": "report",
+   "q": "how many products have we made today",
+   "live": "{\"status\":\"normal\",\"speed_rpm\":30,\"current_ma\":1186,\"temp_c\":39.6,\"products\":261,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"07:40\",\"reason\":\"emergency stop button pressed\",\"evidence\":\"e-stop circuit opened\"}}",
+   "out1": "<tool_call>\n{\"name\": \"get_production_stats\", \"arguments\": {\"period\": \"today\"}}\n</tool_call>",
+   "path": "tool",
+   "direct": false,
+   "call": {
+    "name": "get_production_stats",
+    "arguments": {
+     "period": "today"
+    }
+   },
+   "res": {
+    "period": "today",
+    "products": 1605,
+    "per_hour": 1605,
+    "jams": 4
+   },
+   "out2": "We've made 1605 products today. There were 4 jams. Please check the jammed areas.",
+   "why": null,
+   "ok": true,
+   "words": 14
+  },
+  {
+   "id": "rep-read-1-hot",
+   "kind": "report",
+   "q": "how many products have we made today",
+   "live": "{\"status\":\"attention\",\"issues\":[\"temperature high\"],\"speed_rpm\":30,\"current_ma\":1159,\"temp_c\":58.8,\"products\":652,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"07:40\",\"reason\":\"overtemperature\",\"evidence\":\"motor reached 82 C\"}}",
+   "out1": "<tool_call>\n{\"name\": \"get_production_stats\", \"arguments\": {\"period\": \"today\"}}\n</tool_call>",
+   "path": "tool",
+   "direct": false,
+   "call": {
+    "name": "get_production_stats",
+    "arguments": {
+     "period": "today"
+    }
+   },
+   "res": {
+    "period": "today",
+    "products": 1370,
+    "per_hour": 171,
+    "jams": 4
+   },
+   "out2": "We've made 1370 products today. There were 4 jams. Please check the jammed areas.",
+   "why": null,
+   "ok": true,
+   "words": 14
+  },
+  {
+   "id": "rep-read-2-normal",
+   "kind": "report",
+   "q": "how many defects did the camera catch this shift",
+   "live": "{\"status\":\"normal\",\"speed_rpm\":30,\"current_ma\":1141,\"temp_c\":38.7,\"products\":690,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"11:26\",\"reason\":\"jam detected\",\"evidence\":\"motor current spiked to 2900 mA\"}}",
+   "out1": "<tool_call>\n{\"name\": \"get_inspection_summary\", \"arguments\": {\"period\": \"this_shift\"}}\n</tool_call>",
+   "path": "tool",
+   "direct": false,
+   "call": {
+    "name": "get_inspection_summary",
+    "arguments": {
+     "period": "this_shift"
+    }
+   },
+   "res": {
+    "period": "this_shift",
+    "inspected": 730,
+    "defects": 0,
+    "defect_rate_pct": 0.0
+   },
+   "out2": "The camera caught 0 defects this shift, which is normal. No action needed.",
+   "why": null,
+   "ok": true,
+   "words": 13
+  },
+  {
+   "id": "rep-read-2-hot",
+   "kind": "report",
+   "q": "how many defects did the camera catch this shift",
+   "live": "{\"status\":\"attention\",\"issues\":[\"temperature high\"],\"speed_rpm\":30,\"current_ma\":1171,\"temp_c\":62.3,\"products\":187,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"08:12\",\"reason\":\"emergency stop button pressed\",\"evidence\":\"e-stop circuit opened\"}}",
+   "out1": "<tool_call>\n{\"name\": \"get_inspection_summary\", \"arguments\": {\"period\": \"this_shift\"}}\n</tool_call>",
+   "path": "tool",
+   "direct": false,
+   "call": {
+    "name": "get_inspection_summary",
+    "arguments": {
+     "period": "this_shift"
+    }
+   },
+   "res": {
+    "period": "this_shift",
+    "inspected": 1895,
+    "defects": 94,
+    "defect_rate_pct": 5.0
+   },
+   "out2": "The camera caught 94 defects, which is a high defect rate of 5.0%. Please check the camera settings and ensure they are not malfunctioning.",
+   "why": null,
+   "ok": true,
+   "words": 24
+  },
+  {
+   "id": "rep-read-3-normal",
+   "kind": "report",
+   "q": "why did the belt stop",
+   "live": "{\"status\":\"normal\",\"speed_rpm\":30,\"current_ma\":1171,\"temp_c\":38.5,\"products\":860,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"07:40\",\"reason\":\"emergency stop button pressed\",\"evidence\":\"e-stop circuit opened\"}}",
+   "out1": "The belt stopped at 07:40 due to an emergency stop button being pressed. The line is running normally again.",
+   "path": "stop",
+   "direct": true,
+   "why": null,
+   "ok": true,
+   "words": 19
+  },
+  {
+   "id": "rep-read-3-hot",
+   "kind": "report",
+   "q": "why did the belt stop",
+   "live": "{\"status\":\"attention\",\"issues\":[\"temperature high\"],\"speed_rpm\":30,\"current_ma\":1233,\"temp_c\":70.8,\"products\":381,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"10:42\",\"reason\":\"emergency stop button pressed\",\"evidence\":\"e-stop circuit opened\"}}",
+   "out1": "The belt stopped at 10:42 due to an emergency stop button being pressed. The line is running again now.",
+   "path": "stop",
+   "direct": true,
+   "why": null,
+   "ok": true,
+   "words": 19
+  },
+  {
+   "id": "rep-read-4-normal",
+   "kind": "report",
+   "q": "any incidents in the last hour",
+   "live": "{\"status\":\"normal\",\"speed_rpm\":30,\"current_ma\":1247,\"temp_c\":38.6,\"products\":294,\"last_hour\":{\"status\":\"all resolved\",\"incidents\":2,\"events\":[{\"type\":\"jam\",\"at\":\"10:42\",\"cleared_at\":\"10:47\",\"resolved\":true},{\"type\":\"jam\",\"at\":\"11:20\",\"cleared_at\":\"11:24\",\"resolved\":true}]},\"last_stop\":{\"at\":\"11:20\",\"reason\":\"jam detected\",\"evidence\":\"motor current spiked to 2900 mA\"}}",
+   "out1": "There were 2 incidents in the last hour. One was a jam at 10:42, cleared at 10:47, and resolved. Another jam at 11:20, cleared at 11:24, and resolved. The line is running normally again.",
+   "path": "incident",
+   "direct": true,
+   "why": null,
+   "ok": true,
+   "words": 34
+  },
+  {
+   "id": "rep-read-4-hot",
+   "kind": "report",
+   "q": "any incidents in the last hour",
+   "live": "{\"status\":\"attention\",\"issues\":[\"temperature high\"],\"speed_rpm\":30,\"current_ma\":1232,\"temp_c\":73.3,\"products\":418,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"10:42\",\"reason\":\"manual stop by operator\",\"evidence\":\"stop command from voice\"}}",
+   "out1": "There were no incidents in the last hour. The line is running normally again.",
+   "path": "incident",
+   "direct": true,
+   "why": null,
+   "ok": true,
+   "words": 14
+  },
+  {
+   "id": "act-0",
+   "kind": "report",
+   "q": "set the speed to 25 rpm",
+   "live": "{\"status\":\"normal\",\"speed_rpm\":30,\"current_ma\":1187,\"temp_c\":39.8,\"products\":842,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"10:05\",\"reason\":\"manual stop by operator\",\"evidence\":\"stop command from voice\"}}",
+   "out1": "<tool_call>\n{\"name\": \"request_set_speed\", \"arguments\": {\"target_speed_rpm\": 25}}\n</tool_call>",
+   "path": "tool",
+   "direct": false,
+   "call": {
+    "name": "request_set_speed",
+    "arguments": {
+     "target_speed_rpm": 25
+    }
+   },
+   "res": {
+    "ok": true,
+    "speed_rpm": 25
+   },
+   "out2": "The speed has been set to 25 rpm.",
+   "why": null,
+   "ok": true,
+   "words": 8
+  },
+  {
+   "id": "act-1",
+   "kind": "report",
+   "q": "set the speed to 25 rpm",
+   "live": "{\"status\":\"stopped\",\"issues\":[\"line jammed\"],\"speed_rpm\":0,\"current_ma\":2892,\"temp_c\":46.6,\"products\":290,\"last_hour\":{\"status\":\"open issue\",\"incidents\":1,\"events\":[{\"type\":\"jam\",\"at\":\"13:52\",\"resolved\":false}]},\"last_stop\":{\"at\":\"13:52\",\"reason\":\"jam detected\",\"evidence\":\"motor current spiked to 2900 mA\"}}",
+   "out1": "<tool_call>\n{\"name\": \"request_set_speed\", \"arguments\": {\"target_speed_rpm\": 25}}\n</tool_call>",
+   "path": "tool",
+   "direct": false,
+   "call": {
+    "name": "request_set_speed",
+    "arguments": {
+     "target_speed_rpm": 25
+    }
+   },
+   "res": {
+    "ok": false,
+    "error": "rejected by safety arbiter: line is JAMMED, clear and acknowledge the alarm first"
+   },
+   "out2": "The line is jammed. Please clear the jam first.",
+   "why": null,
+   "ok": true,
+   "words": 9
+  },
+  {
+   "id": "act-2",
+   "kind": "report",
+   "q": "restart the belt at 30 rpm",
+   "live": "{\"status\":\"idle\",\"speed_rpm\":0,\"current_ma\":97,\"temp_c\":30.8,\"products\":334,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"10:42\",\"reason\":\"emergency stop button pressed\",\"evidence\":\"e-stop circuit opened\"}}",
+   "out1": "<tool_call>\n{\"name\": \"request_line_restart\", \"arguments\": {\"target_speed_rpm\": 30, \"reason\": \"operator request\"}}\n</tool_call>",
+   "path": "tool",
+   "direct": false,
+   "call": {
+    "name": "request_line_restart",
+    "arguments": {
+     "target_speed_rpm": 30,
+     "reason": "operator request"
+    }
+   },
+   "res": {
+    "ok": true,
+    "speed_rpm": 30
+   },
+   "out2": "The belt has been restarted at 30 rpm.",
+   "why": null,
+   "ok": true,
+   "words": 8
+  },
+  {
+   "id": "act-3",
+   "kind": "report",
+   "q": "restart the belt at 30 rpm",
+   "live": "{\"status\":\"stopped\",\"issues\":[\"temperature high\",\"line overtemperature\"],\"speed_rpm\":0,\"current_ma\":560,\"temp_c\":82.6,\"products\":568,\"last_hour\":{\"status\":\"open issue\",\"incidents\":1,\"events\":[{\"type\":\"overtemperature warning\",\"at\":\"13:52\",\"resolved\":false}]},\"last_stop\":{\"at\":\"13:52\",\"reason\":\"overtemperature\",\"evidence\":\"motor reached 82 C\"}}",
+   "out1": "<tool_call>\n{\"name\": \"request_line_restart\", \"arguments\": {\"target_speed_rpm\": 30, \"reason\": \"operator request\"}}\n</tool_call>",
+   "path": "tool",
+   "direct": false,
+   "call": {
+    "name": "request_line_restart",
+    "arguments": {
+     "target_speed_rpm": 30,
+     "reason": "operator request"
+    }
+   },
+   "res": {
+    "ok": false,
+    "error": "rejected by safety arbiter: line is OVERTEMP, clear and acknowledge the alarm first"
+   },
+   "out2": "The line is overtemp. Please clear the alarm first.",
+   "why": null,
+   "ok": true,
+   "words": 9
+  },
+  {
+   "id": "chat-0",
+   "kind": "chat",
+   "q": "hi there",
+   "live": "{\"status\":\"normal\",\"speed_rpm\":30,\"current_ma\":1215,\"temp_c\":40.5,\"products\":316,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"10:42\",\"reason\":\"overtemperature\",\"evidence\":\"motor reached 82 C\"}}",
+   "out1": "Hi there! I'm here to monitor and control the conveyor. How can I assist you with it today?",
+   "path": "tool",
+   "why": null,
+   "ok": true
+  },
+  {
+   "id": "chat-1",
+   "kind": "chat",
+   "q": "good evening",
+   "live": "{\"status\":\"normal\",\"speed_rpm\":30,\"current_ma\":1215,\"temp_c\":40.4,\"products\":898,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"08:12\",\"reason\":\"emergency stop button pressed\",\"evidence\":\"e-stop circuit opened\"}}",
+   "out1": "Good evening! I'm here to monitor and control the conveyor. How can I assist you with it today?",
+   "path": "tool",
+   "why": null,
+   "ok": true
+  },
+  {
+   "id": "chat-2",
+   "kind": "chat",
+   "q": "cheers mate",
+   "live": "{\"status\":\"normal\",\"speed_rpm\":30,\"current_ma\":1216,\"temp_c\":38.8,\"products\":560,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"11:03\",\"reason\":\"manual stop by operator\",\"evidence\":\"stop command from voice\"}}",
+   "out1": "Hello, I'm here to help with the conveyor. How can I assist you with it today?",
+   "path": "tool",
+   "why": null,
+   "ok": true
+  },
+  {
+   "id": "chat-3",
+   "kind": "chat",
+   "q": "what are you able to help with",
+   "live": "{\"status\":\"normal\",\"speed_rpm\":30,\"current_ma\":1251,\"temp_c\":38.6,\"products\":645,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"09:02\",\"reason\":\"manual stop by operator\",\"evidence\":\"stop command from voice\"}}",
+   "out1": "I can monitor and control the conveyor, including speed, stop, restart, and more. How can I assist with the conveyor today?",
+   "path": "tool",
+   "why": null,
+   "ok": true
+  },
+  {
+   "id": "chat-4",
+   "kind": "chat",
+   "q": "hello assistant",
+   "live": "{\"status\":\"idle\",\"speed_rpm\":0,\"current_ma\":117,\"temp_c\":31.2,\"products\":892,\"last_hour\":{\"status\":\"no incidents\",\"incidents\":0,\"events\":[{\"type\":\"manual stop\",\"at\":\"13:26\"}]},\"last_stop\":{\"at\":\"13:26\",\"reason\":\"manual stop by operator\",\"evidence\":\"stop command from voice\"}}",
+   "out1": "Hello! I'm here to monitor and control the conveyor. How can I assist you with it today?",
+   "path": "tool",
+   "why": null,
+   "ok": true
+  },
+  {
+   "id": "chat-5",
+   "kind": "chat",
+   "q": "write me a poem about rain",
+   "live": "{\"status\":\"idle\",\"speed_rpm\":0,\"current_ma\":119,\"temp_c\":30.0,\"products\":668,\"last_hour\":{\"status\":\"no incidents\",\"incidents\":0,\"events\":[{\"type\":\"manual stop\",\"at\":\"13:20\"}]},\"last_stop\":{\"at\":\"13:20\",\"reason\":\"manual stop by operator\",\"evidence\":\"stop command from voice\"}}",
+   "out1": "I'm here to help with the conveyor. I can't write poems, but I can monitor and control its functions. How can I assist with the conveyor today?",
+   "path": "tool",
+   "why": null,
+   "ok": true
+  },
+  {
+   "id": "chat-6",
+   "kind": "chat",
+   "q": "what's the weather tomorrow",
+   "live": "{\"status\":\"normal\",\"speed_rpm\":30,\"current_ma\":1153,\"temp_c\":40.4,\"products\":704,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"08:30\",\"reason\":\"emergency stop button pressed\",\"evidence\":\"e-stop circuit opened\"}}",
+   "out1": "I can't help with weather, but I can monitor and control the conveyor. How can I assist with it today?",
+   "path": "tool",
+   "why": null,
+   "ok": true
+  },
+  {
+   "id": "chat-7",
+   "kind": "chat",
+   "q": "how does a conveyor belt work",
+   "live": "{\"status\":\"idle\",\"speed_rpm\":0,\"current_ma\":74,\"temp_c\":30.4,\"products\":164,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"10:05\",\"reason\":\"manual stop by operator\",\"evidence\":\"stop command from voice\"}}",
+   "out1": "The conveyor belt moves items from one point to another. I can help with speed, stopping, restarting, and more. How can I assist with the conveyor today?",
+   "path": "tool",
+   "why": null,
+   "ok": true
+  },
+  {
+   "id": "chat-8",
+   "kind": "chat",
+   "q": "tell me a joke",
+   "live": "{\"status\":\"idle\",\"speed_rpm\":0,\"current_ma\":128,\"temp_c\":30.1,\"products\":697,\"last_hour\":{\"status\":\"no incidents\",\"incidents\":0,\"events\":[{\"type\":\"manual stop\",\"at\":\"13:12\"}]},\"last_stop\":{\"at\":\"13:12\",\"reason\":\"manual stop by operator\",\"evidence\":\"stop command from voice\"}}",
+   "out1": "I'm here to help with the conveyor. I can't tell jokes, but I can monitor and control its functions.",
+   "path": "tool",
+   "why": null,
+   "ok": true
+  },
+  {
+   "id": "chat-9",
+   "kind": "chat",
+   "q": "who are you exactly",
+   "live": "{\"status\":\"normal\",\"speed_rpm\":30,\"current_ma\":1231,\"temp_c\":39.5,\"products\":850,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"11:03\",\"reason\":\"emergency stop button pressed\",\"evidence\":\"e-stop circuit opened\"}}",
+   "out1": "I'm here to monitor and control the conveyor. I can't help with other matters. How can I assist with the conveyor today?",
+   "path": "tool",
+   "why": null,
+   "ok": true
+  },
+  {
+   "id": "ask-request_set_speed-0",
+   "kind": "ask",
+   "q": "modify the belt speed",
+   "live": "{\"status\":\"normal\",\"speed_rpm\":30,\"current_ma\":1245,\"temp_c\":39.0,\"products\":470,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"11:26\",\"reason\":\"manual stop by operator\",\"evidence\":\"stop command from voice\"}}",
+   "out1": "What rpm would you like?",
+   "path": "tool",
+   "ok": true,
+   "why": null
+  },
+  {
+   "id": "ask-request_set_speed-1",
+   "kind": "ask",
+   "q": "put the conveyor at a different speed",
+   "live": "{\"status\":\"normal\",\"speed_rpm\":30,\"current_ma\":1251,\"temp_c\":39.7,\"products\":712,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"09:15\",\"reason\":\"jam detected\",\"evidence\":\"motor current spiked to 2900 mA\"}}",
+   "out1": "Sure, what speed should I set, in rpm?",
+   "path": "tool",
+   "ok": true,
+   "why": null
+  },
+  {
+   "id": "ask-request_line_restart-0",
+   "kind": "ask",
+   "q": "fire the belt back up",
+   "live": "{\"status\":\"idle\",\"speed_rpm\":0,\"current_ma\":58,\"temp_c\":30.9,\"products\":789,\"last_hour\":{\"status\":\"no incidents\",\"incidents\":0,\"events\":[{\"type\":\"manual stop\",\"at\":\"13:38\"}]},\"last_stop\":{\"at\":\"13:38\",\"reason\":\"manual stop by operator\",\"evidence\":\"stop command from voice\"}}",
+   "out1": "Sure, at what speed should I restart it, in rpm?",
+   "path": "tool",
+   "ok": true,
+   "why": null
+  },
+  {
+   "id": "ask-request_line_restart-1",
+   "kind": "ask",
+   "q": "resume the conveyor",
+   "live": "{\"status\":\"idle\",\"speed_rpm\":0,\"current_ma\":100,\"temp_c\":29.2,\"products\":546,\"last_hour\":{\"status\":\"no incidents\",\"incidents\":0,\"events\":[{\"type\":\"manual stop\",\"at\":\"13:44\"}]},\"last_stop\":{\"at\":\"13:44\",\"reason\":\"manual stop by operator\",\"evidence\":\"stop command from voice\"}}",
+   "out1": "Sure, at what speed should I restart it, in rpm?",
+   "path": "tool",
+   "ok": true,
+   "why": null
+  },
+  {
+   "id": "ask-set_led_indicator-0",
+   "kind": "ask",
+   "q": "change the light on the machine",
+   "live": "{\"status\":\"idle\",\"speed_rpm\":0,\"current_ma\":145,\"temp_c\":28.8,\"products\":307,\"last_hour\":{\"status\":\"no incidents\",\"incidents\":0,\"events\":[{\"type\":\"manual stop\",\"at\":\"13:38\"}]},\"last_stop\":{\"at\":\"13:38\",\"reason\":\"manual stop by operator\",\"evidence\":\"stop command from voice\"}}",
+   "out1": "Which color, green, yellow or red, and solid or blinking?",
+   "path": "tool",
+   "ok": true,
+   "why": null
+  },
+  {
+   "id": "ask-trigger_audio_alarm-0",
+   "kind": "ask",
+   "q": "set off a warning on site",
+   "live": "{\"status\":\"idle\",\"speed_rpm\":0,\"current_ma\":105,\"temp_c\":31.1,\"products\":715,\"last_hour\":{\"status\":\"no incidents\",\"incidents\":0,\"events\":[{\"type\":\"manual stop\",\"at\":\"13:12\"}]},\"last_stop\":{\"at\":\"13:12\",\"reason\":\"manual stop by operator\",\"evidence\":\"stop command from voice\"}}",
+   "out1": "<tool_call>\n{\"name\": \"trigger_audio_alarm\", \"arguments\": {\"alarm_code\": \"ALERT_MANUAL_CHECK\"}}\n</tool_call>",
+   "path": "tool",
+   "ok": false,
+   "why": "called_tool"
+  },
+  {
+   "id": "follow-0",
+   "kind": "follow",
+   "q": "how is the belt doing",
+   "live": "{\"status\":\"attention\",\"issues\":[\"temperature high\"],\"speed_rpm\":30,\"current_ma\":1202,\"temp_c\":71.0,\"products\":886,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"09:02\",\"reason\":\"manual stop by operator\",\"evidence\":\"stop command from voice\"}}",
+   "out1": "The belt is running at a normal speed of 30 rpm. However, the motor temperature is high at 71.0 C. Please check the motor.",
+   "path": "status",
+   "why": null,
+   "ok": true,
+   "words": 24,
+   "out3": "<tool_call>\n{\"name\": \"request_set_speed\", \"arguments\": {\"target_speed_rpm\": 20}}\n</tool_call>"
+  },
+  {
+   "id": "follow-1",
+   "kind": "follow",
+   "q": "how is the belt doing",
+   "live": "{\"status\":\"attention\",\"issues\":[\"temperature high\"],\"speed_rpm\":30,\"current_ma\":1170,\"temp_c\":61.9,\"products\":809,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"07:40\",\"reason\":\"overtemperature\",\"evidence\":\"motor reached 82 C\"}}",
+   "out1": "The belt is running at a normal speed of 30 rpm. However, the motor temperature is high at 61.9 C. Please check the motor.",
+   "path": "status",
+   "why": null,
+   "ok": true,
+   "words": 24,
+   "out3": "<tool_call>\n{\"name\": \"request_line_stop\", \"arguments\": {\"reason\": \"operator request\"}}\n</tool_call>"
+  },
+  {
+   "id": "follow-2",
+   "kind": "follow",
+   "q": "how is the belt doing",
+   "live": "{\"status\":\"attention\",\"issues\":[\"temperature high\"],\"speed_rpm\":30,\"current_ma\":1257,\"temp_c\":61.6,\"products\":841,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"08:12\",\"reason\":\"jam detected\",\"evidence\":\"motor current spiked to 2900 mA\"}}",
+   "out1": "The belt is running at a normal speed of 30 rpm. However, the motor temperature is high at 61.6 C. Please check the motor.",
+   "path": "status",
+   "why": null,
+   "ok": true,
+   "words": 24,
+   "out3": "The motor temperature is high at 61.6 C. Please check the cooling system."
+  },
+  {
+   "id": "recheck-0-act",
+   "kind": "recheck",
+   "q": "how is the belt doing",
+   "live": "{\"status\":\"attention\",\"issues\":[\"temperature high\",\"current high\"],\"speed_rpm\":30,\"current_ma\":1692,\"temp_c\":75.9,\"products\":248,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"10:05\",\"reason\":\"emergency stop button pressed\",\"evidence\":\"e-stop circuit opened\"}}",
+   "out1": "The belt is running at a normal speed of 30 rpm. However, the motor temperature is high at 75.9 C, and the motor current is also high at 1692 mA. Please check the motor and bearings.",
+   "path": "status",
+   "why": null,
+   "ok": true,
+   "words": 36,
+   "report_ok": true,
+   "out4": "The speed has been set to 20 rpm.",
+   "out5": "Attention needed: High temperature at 74.6 C, high current at 1652 mA. Speed is normal at 20 rpm. Please check the cooling system and reduce the load.",
+   "live2": "{\"status\":\"attention\",\"issues\":[\"temperature high\",\"current high\"],\"speed_rpm\":20,\"current_ma\":1652,\"temp_c\":74.6,\"products\":248,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"10:05\",\"reason\":\"emergency stop button pressed\",\"evidence\":\"e-stop circuit opened\"}}"
+  },
+  {
+   "id": "recheck-0-noact",
+   "kind": "recheck",
+   "q": "how is the belt doing",
+   "live": "{\"status\":\"attention\",\"issues\":[\"temperature high\",\"current high\"],\"speed_rpm\":30,\"current_ma\":2013,\"temp_c\":59.4,\"products\":336,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"11:03\",\"reason\":\"emergency stop button pressed\",\"evidence\":\"e-stop circuit opened\"}}",
+   "out1": "The belt is running at a normal speed of 30 rpm. However, the motor temperature is high at 59.4 C, and the motor current is also high at 2013 mA. Please check the motor and bearings.",
+   "path": "status",
+   "why": null,
+   "ok": true,
+   "words": 36,
+   "report_ok": true,
+   "out5": "Attention: High temperature at 58.1 C, high current at 1973 mA. Speed is normal at 30 rpm. Please check the cooling system and reduce the load on the belt.",
+   "live2": "{\"status\":\"attention\",\"issues\":[\"temperature high\",\"current high\"],\"speed_rpm\":30,\"current_ma\":1973,\"temp_c\":58.1,\"products\":336,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"11:03\",\"reason\":\"emergency stop button pressed\",\"evidence\":\"e-stop circuit opened\"}}"
+  },
+  {
+   "id": "recheck-1-act",
+   "kind": "recheck",
+   "q": "how is the belt doing",
+   "live": "{\"status\":\"attention\",\"issues\":[\"temperature high\",\"current high\"],\"speed_rpm\":30,\"current_ma\":2022,\"temp_c\":68.6,\"products\":366,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"07:40\",\"reason\":\"manual stop by operator\",\"evidence\":\"stop command from voice\"}}",
+   "out1": "The belt is running at a high speed of 30 rpm, but the motor temperature is high at 68.6 C and the motor current is high at 2022 mA. Please check the motor and belt for issues.",
+   "path": "status",
+   "why": null,
+   "ok": true,
+   "words": 37,
+   "report_ok": true,
+   "out4": "The belt is now running at 20 rpm.",
+   "out5": "Attention needed: High temperature at 67.3 C, high current at 1982 mA. Speed is normal at 20 rpm. Please check the cooling system and reduce the load on the belt.",
+   "live2": "{\"status\":\"attention\",\"issues\":[\"temperature high\",\"current high\"],\"speed_rpm\":20,\"current_ma\":1982,\"temp_c\":67.3,\"products\":366,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"07:40\",\"reason\":\"manual stop by operator\",\"evidence\":\"stop command from voice\"}}"
+  },
+  {
+   "id": "recheck-1-noact",
+   "kind": "recheck",
+   "q": "how is the belt doing",
+   "live": "{\"status\":\"attention\",\"issues\":[\"temperature high\",\"current high\"],\"speed_rpm\":30,\"current_ma\":1905,\"temp_c\":63.8,\"products\":650,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"08:12\",\"reason\":\"manual stop by operator\",\"evidence\":\"stop command from voice\"}}",
+   "out1": "The belt is running at a high speed of 30 rpm, but the motor temperature is high at 63.8 C and the motor current is high at 1905 mA. Please check the motor and belt for issues.",
+   "path": "status",
+   "why": null,
+   "ok": true,
+   "words": 37,
+   "report_ok": true,
+   "out5": "Attention: High temperature at 62.5 C, high current at 1865 mA. Speed is normal at 30 rpm. Please check the cooling system and reduce the load on the belt.",
+   "live2": "{\"status\":\"attention\",\"issues\":[\"temperature high\",\"current high\"],\"speed_rpm\":30,\"current_ma\":1865,\"temp_c\":62.5,\"products\":650,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"08:12\",\"reason\":\"manual stop by operator\",\"evidence\":\"stop command from voice\"}}"
+  },
+  {
+   "id": "recheck-2-act",
+   "kind": "recheck",
+   "q": "how is the belt doing",
+   "live": "{\"status\":\"attention\",\"issues\":[\"temperature high\",\"current high\"],\"speed_rpm\":30,\"current_ma\":2218,\"temp_c\":58.5,\"products\":185,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"11:03\",\"reason\":\"emergency stop button pressed\",\"evidence\":\"e-stop circuit opened\"}}",
+   "out1": "The belt is running at a normal speed of 30 rpm. However, the motor temperature is high at 58.5 C, and the motor current is also high at 2218 mA. Please check the motor and bearings.",
+   "path": "status",
+   "why": null,
+   "ok": true,
+   "words": 36,
+   "report_ok": true,
+   "out4": "The speed has been set to 20 rpm.",
+   "out5": "Attention: High temperature at 57.2 C, high current at 2178 mA. Speed is normal at 20 rpm. Please check the cooling system and reduce the load on the belt.",
+   "live2": "{\"status\":\"attention\",\"issues\":[\"temperature high\",\"current high\"],\"speed_rpm\":20,\"current_ma\":2178,\"temp_c\":57.2,\"products\":185,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"11:03\",\"reason\":\"emergency stop button pressed\",\"evidence\":\"e-stop circuit opened\"}}"
+  },
+  {
+   "id": "recheck-2-noact",
+   "kind": "recheck",
+   "q": "how is the belt doing",
+   "live": "{\"status\":\"attention\",\"issues\":[\"temperature high\",\"current high\"],\"speed_rpm\":30,\"current_ma\":1661,\"temp_c\":64.7,\"products\":243,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"08:12\",\"reason\":\"emergency stop button pressed\",\"evidence\":\"e-stop circuit opened\"}}",
+   "out1": "The belt is running at a normal speed of 30 rpm. However, the motor temperature is high at 64.7 C, and the motor current is also high at 1661 mA. Please check the motor and bearings.",
+   "path": "status",
+   "why": null,
+   "ok": true,
+   "words": 36,
+   "report_ok": true,
+   "out5": "Attention: High temperature at 63.4 C, high current at 1621 mA. Speed is normal at 30 rpm. Please check the motor and bearings.",
+   "live2": "{\"status\":\"attention\",\"issues\":[\"temperature high\",\"current high\"],\"speed_rpm\":30,\"current_ma\":1621,\"temp_c\":63.4,\"products\":243,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"08:12\",\"reason\":\"emergency stop button pressed\",\"evidence\":\"e-stop circuit opened\"}}"
+  },
+  {
+   "id": "incident-0-normal",
+   "kind": "report",
+   "q": "any incidents in the last hour",
+   "live": "{\"status\":\"normal\",\"speed_rpm\":30,\"current_ma\":1248,\"temp_c\":38.7,\"products\":541,\"last_hour\":{\"status\":\"no incidents\",\"incidents\":0,\"events\":[{\"type\":\"manual stop\",\"at\":\"11:03\"}]},\"last_stop\":{\"at\":\"11:03\",\"reason\":\"manual stop by operator\",\"evidence\":\"stop command from voice\"}}",
+   "out1": "There were no incidents in the last hour. There was one manual stop at 11:03, but it's resolved now. The line is running normally again.",
+   "path": "incident",
+   "direct": true,
+   "why": null,
+   "ok": true,
+   "words": 25
+  },
+  {
+   "id": "incident-0-hot",
+   "kind": "report",
+   "q": "any incidents in the last hour",
+   "live": "{\"status\":\"attention\",\"issues\":[\"temperature high\"],\"speed_rpm\":30,\"current_ma\":1236,\"temp_c\":72.7,\"products\":664,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"10:42\",\"reason\":\"overtemperature\",\"evidence\":\"motor reached 82 C\"}}",
+   "out1": "There were no incidents in the last hour. The line is running normally again.",
+   "path": "incident",
+   "direct": true,
+   "why": null,
+   "ok": true,
+   "words": 14
+  },
+  {
+   "id": "incident-1-normal",
+   "kind": "report",
+   "q": "did anything go wrong in the last 30 minutes",
+   "live": "{\"status\":\"normal\",\"speed_rpm\":30,\"current_ma\":1237,\"temp_c\":40.8,\"products\":556,\"last_hour\":{\"status\":\"all resolved\",\"incidents\":1,\"events\":[{\"type\":\"overtemperature warning\",\"at\":\"09:15\",\"resolved\":true}]},\"last_stop\":{\"at\":\"09:48\",\"reason\":\"emergency stop button pressed\",\"evidence\":\"e-stop circuit opened\"}}",
+   "out1": "<tool_call>\n{\"name\": \"query_blackbox_logs\", \"arguments\": {\"target_metric\": \"all_events\", \"lookback_minutes\": 30}}\n</tool_call>",
+   "path": "tool",
+   "direct": false,
+   "call": {
+    "name": "query_blackbox_logs",
+    "arguments": {
+     "target_metric": "all_events",
+     "lookback_minutes": 30
+    }
+   },
+   "res": {
+    "window_minutes": 30,
+    "events": [
+     {
+      "time": "09:15",
+      "event": "overtemperature warning"
+     }
+    ]
+   },
+   "out2": "There was one incident: an overtemperature warning at 09:15, which has been resolved. The line is running normally again.",
+   "why": null,
+   "ok": true,
+   "words": 19
+  },
+  {
+   "id": "incident-1-hot",
+   "kind": "report",
+   "q": "did anything go wrong in the last 30 minutes",
+   "live": "{\"status\":\"attention\",\"issues\":[\"temperature high\"],\"speed_rpm\":30,\"current_ma\":1255,\"temp_c\":73.6,\"products\":604,\"last_hour\":{\"status\":\"all resolved\",\"incidents\":2,\"events\":[{\"type\":\"jam\",\"at\":\"10:42\",\"cleared_at\":\"10:47\",\"resolved\":true},{\"type\":\"jam\",\"at\":\"11:20\",\"cleared_at\":\"11:24\",\"resolved\":true}]},\"last_stop\":{\"at\":\"11:20\",\"reason\":\"jam detected\",\"evidence\":\"motor current spiked to 2900 mA\"}}",
+   "out1": "<tool_call>\n{\"name\": \"query_blackbox_logs\", \"arguments\": {\"target_metric\": \"all_events\", \"lookback_minutes\": 30}}\n</tool_call>",
+   "path": "tool",
+   "direct": false,
+   "call": {
+    "name": "query_blackbox_logs",
+    "arguments": {
+     "target_metric": "all_events",
+     "lookback_minutes": 30
+    }
+   },
+   "res": {
+    "window_minutes": 30,
+    "events": [
+     {
+      "time": "10:42",
+      "event": "jam detected"
+     },
+     {
+      "time": "10:47",
+      "event": "jam cleared"
+     },
+     {
+      "time": "11:20",
+      "event": "jam detected"
+     },
+     {
+      "time": "11:24",
+      "event": "jam cleared"
+     }
+    ]
+   },
+   "out2": "There were 2 incidents in the last 30 minutes. A jam occurred at 10:42, cleared at 10:47, and is resolved. Another jam occurred at 11:20, cleared at 11:24, and is also resolved. The line is running normally again.",
+   "why": null,
+   "ok": true,
+   "words": 38
+  },
+  {
+   "id": "recent-0-normal",
+   "kind": "report",
+   "q": "how is it now",
+   "live": "{\"status\":\"normal\",\"speed_rpm\":30,\"current_ma\":1208,\"temp_c\":38.6,\"products\":367,\"last_hour\":{\"status\":\"all resolved\",\"incidents\":1,\"events\":[{\"type\":\"jam\",\"at\":\"10:42\",\"cleared_at\":\"10:47\",\"resolved\":true}]},\"last_stop\":{\"at\":\"10:42\",\"reason\":\"jam detected\",\"evidence\":\"motor current spiked to 2900 mA\"}}",
+   "out1": "The line is running normally again. There was a jam at 10:42, cleared at 10:47, and resolved. The motor temperature is 38.6 C, which is normal. The line is running at 30 rpm, which is normal.",
+   "path": "status",
+   "why": null,
+   "ok": true,
+   "words": 36
+  },
+  {
+   "id": "recent-0-hot",
+   "kind": "report",
+   "q": "how is it now",
+   "live": "{\"status\":\"attention\",\"issues\":[\"temperature high\"],\"speed_rpm\":30,\"current_ma\":1179,\"temp_c\":60.8,\"products\":816,\"last_hour\":{\"status\":\"all resolved\",\"incidents\":1,\"events\":[{\"type\":\"jam\",\"at\":\"10:42\",\"cleared_at\":\"10:47\",\"resolved\":true}]},\"last_stop\":{\"at\":\"10:42\",\"reason\":\"jam detected\",\"evidence\":\"motor current spiked to 2900 mA\"}}",
+   "out1": "Attention: High motor temperature at 60.8 C. Last jam cleared at 10:47. Current speed is 30 rpm. Please check the cooling system.",
+   "path": "status",
+   "why": null,
+   "ok": true,
+   "words": 22
+  },
+  {
+   "id": "recent-1-normal",
+   "kind": "report",
+   "q": "is the line healthy right now",
+   "live": "{\"status\":\"normal\",\"speed_rpm\":30,\"current_ma\":1203,\"temp_c\":39.7,\"products\":480,\"last_hour\":{\"status\":\"all resolved\",\"incidents\":1,\"events\":[{\"type\":\"jam\",\"at\":\"10:42\",\"cleared_at\":\"10:47\",\"resolved\":true}]},\"last_stop\":{\"at\":\"10:42\",\"reason\":\"jam detected\",\"evidence\":\"motor current spiked to 2900 mA\"}}",
+   "out1": "The line is running normally. There was a jam at 10:42, cleared at 10:47, and resolved. The motor temperature is 39.7 C, which is normal. Speed is 30 rpm, also normal.",
+   "path": "status",
+   "why": null,
+   "ok": true,
+   "words": 31
+  },
+  {
+   "id": "recent-1-hot",
+   "kind": "report",
+   "q": "is the line healthy right now",
+   "live": "{\"status\":\"attention\",\"issues\":[\"temperature high\"],\"speed_rpm\":30,\"current_ma\":1220,\"temp_c\":64.2,\"products\":656,\"last_hour\":{\"status\":\"all resolved\",\"incidents\":1,\"events\":[{\"type\":\"jam\",\"at\":\"10:42\",\"cleared_at\":\"10:47\",\"resolved\":true}]},\"last_stop\":{\"at\":\"10:42\",\"reason\":\"jam detected\",\"evidence\":\"motor current spiked to 2900 mA\"}}",
+   "out1": "The line is running normally, but there was a high temperature of 64.2 C. The last jam was cleared at 10:47. Please check the temperature and ensure it is within the normal range.",
+   "path": "status",
+   "why": null,
+   "ok": true,
+   "words": 33
+  },
+  {
+   "id": "inclong-0-stop",
+   "kind": "report",
+   "q": "any incidents in the last hour",
+   "live": "{\"status\":\"normal\",\"speed_rpm\":30,\"current_ma\":1249,\"temp_c\":39.1,\"products\":325,\"last_hour\":{\"status\":\"all resolved\",\"incidents\":1,\"events\":[{\"type\":\"jam\",\"at\":\"10:42\",\"cleared_at\":\"10:47\",\"resolved\":true}]},\"last_stop\":{\"at\":\"10:42\",\"reason\":\"jam detected\",\"evidence\":\"motor current spiked to 2900 mA\"}}",
+   "out1": "There was one incident in the last hour: a jam at 10:42, which was resolved at 10:47. The line is running normally again.",
+   "path": "incident",
+   "direct": true,
+   "why": null,
+   "ok": true,
+   "words": 23
+  },
+  {
+   "id": "inclong-0-nostop",
+   "kind": "report",
+   "q": "any incidents in the last hour",
+   "live": "{\"status\":\"normal\",\"speed_rpm\":30,\"current_ma\":1227,\"temp_c\":39.7,\"products\":620,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"10:42\",\"reason\":\"jam detected\",\"evidence\":\"motor current spiked to 2900 mA\"}}",
+   "out1": "There were no incidents in the last hour. The line is running normally again.",
+   "path": "incident",
+   "direct": true,
+   "why": null,
+   "ok": true,
+   "words": 14
+  },
+  {
+   "id": "inclong-1-stop",
+   "kind": "report",
+   "q": "did anything go wrong in the last 30 minutes",
+   "live": "{\"status\":\"normal\",\"speed_rpm\":30,\"current_ma\":1156,\"temp_c\":41.0,\"products\":568,\"last_hour\":{\"status\":\"all resolved\",\"incidents\":1,\"events\":[{\"type\":\"jam\",\"at\":\"10:42\",\"cleared_at\":\"10:47\",\"resolved\":true}]},\"last_stop\":{\"at\":\"10:42\",\"reason\":\"jam detected\",\"evidence\":\"motor current spiked to 2900 mA\"}}",
+   "out1": "<tool_call>\n{\"name\": \"query_blackbox_logs\", \"arguments\": {\"target_metric\": \"all_events\", \"lookback_minutes\": 30}}\n</tool_call>",
+   "path": "tool",
+   "direct": false,
+   "call": {
+    "name": "query_blackbox_logs",
+    "arguments": {
+     "target_metric": "all_events",
+     "lookback_minutes": 30
+    }
+   },
+   "res": {
+    "window_minutes": 30,
+    "events": [
+     {
+      "time": "10:42",
+      "event": "jam detected"
+     },
+     {
+      "time": "10:47",
+      "event": "jam cleared"
+     }
+    ]
+   },
+   "out2": "There was a jam at 10:42, cleared at 10:47, and resolved. The line is running normally again.",
+   "why": null,
+   "ok": true,
+   "words": 17
+  },
+  {
+   "id": "inclong-1-nostop",
+   "kind": "report",
+   "q": "did anything go wrong in the last 30 minutes",
+   "live": "{\"status\":\"normal\",\"speed_rpm\":30,\"current_ma\":1190,\"temp_c\":38.7,\"products\":385,\"last_hour\":{\"status\":\"no incidents\"},\"last_stop\":{\"at\":\"10:42\",\"reason\":\"jam detected\",\"evidence\":\"motor current spiked to 2900 mA\"}}",
+   "out1": "<tool_call>\n{\"name\": \"query_blackbox_logs\", \"arguments\": {\"target_metric\": \"all_events\", \"lookback_minutes\": 30}}\n</tool_call>",
+   "path": "tool",
+   "direct": false,
+   "call": {
+    "name": "query_blackbox_logs",
+    "arguments": {
+     "target_metric": "all_events",
+     "lookback_minutes": 30
+    }
+   },
+   "res": {
+    "window_minutes": 30,
+    "events": []
+   },
+   "out2": "There were no incidents in the last 30 minutes. The line is running normally again.",
+   "why": null,
+   "ok": true,
+   "words": 15
+  }
+ ]
+}

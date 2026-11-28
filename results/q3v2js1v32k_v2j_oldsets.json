@@ -1,0 +1,22 @@
+{
+ "ood": {
+  "need_ok": "81/81",
+  "tele_direct_ok": "8/8",
+  "over_trigger": "0/14"
+ },
+ "156": {
+  "need_ok": "132/132",
+  "tele_direct_ok": "12/12",
+  "over_trigger": "0/24"
+ },
+ "held": {
+  "need_ok": "128/132",
+  "tele_direct_ok": "11/12",
+  "over_trigger": "3/24"
+ },
+ "probe": {
+  "need_ok": "16/16",
+  "tele_direct_ok": "0/0",
+  "over_trigger": "2/24"
+ }
+}

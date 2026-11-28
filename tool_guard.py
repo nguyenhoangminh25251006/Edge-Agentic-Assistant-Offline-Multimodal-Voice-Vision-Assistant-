@@ -83,6 +83,10 @@ def guard(text, state, call):
         if _hit(tok, OFF_TOPIC, 0.8):
             return None, "stop_off_topic"
         return call, None                                          # không chắc -> vẫn dừng
+    if name == "request_set_speed" and not words & SPEED_WORDS and not _hit(tok, LINE, 0.8) \
+            and _hit(tok, OFF_TOPIC, 0.8):
+        # vd "I need a break in ten minutes" -> model viết "speed 10". Câu nói chuyện khác, không nhắc tốc độ / băng tải
+        return None, "speed_off_topic"
     if name == "request_line_restart" and not (words & START_INTENT) and not _hit(tok, START_INTENT, 0.8):   # _hit: lỗi giọng nói "strat"
         # cho băng CHẠY lại = lệnh nguy hiểm nhất: câu phải có từ chỉ ý khởi động. Không có -> nếu có tốc độ thì coi là
         # đổi tốc độ (FSM tự từ chối khi băng không chạy), không thì không gọi (vd "Order more cardboard boxes" khi IDLE)

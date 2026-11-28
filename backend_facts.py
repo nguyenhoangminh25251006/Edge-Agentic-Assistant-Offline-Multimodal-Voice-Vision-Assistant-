@@ -50,8 +50,9 @@ def telemetry(raw, fsm, set_rpm=30):
     return out
 
 
-def events(raw, fsm):
-    """Nhật ký thô [{"time","event"}] -> danh sách sự cố đã ghép cặp phát hiện / xử lý + kết luận."""
+def events(raw, fsm, count=False):
+    """Nhật ký thô [{"time","event"}] -> danh sách sự cố đã ghép cặp phát hiện / xử lý + kết luận.
+    count (v2k): backend đếm luôn số sự cố (kẹt / quá nhiệt), model không phải tự đếm."""
     out_ev, open_ = [], 0
     evs = raw.get("events", [])
     for i, e in enumerate(evs):
@@ -73,6 +74,8 @@ def events(raw, fsm):
         open_ += 1
     status = "open issue" if open_ else ("all resolved" if faults else "no incidents")
     out = {"window_min": raw.get("window_minutes"), "status": status}
+    if count and out_ev:
+        out["incidents"] = len(faults)
     if out_ev:
         out["events"] = out_ev
     if fsm != "RUNNING":                   # dòng State đã nói RUNNING; chỉ ghi khi máy KHÔNG chạy
@@ -80,13 +83,26 @@ def events(raw, fsm):
     return out
 
 
-def summarize(name, args, raw, fsm, set_rpm=30):
+def live_k(raw, fsm, set_rpm=30):
+    """v2k: dòng Live = cảm biến (như v2j) + lần dừng gần nhất + nhật ký 60 phút qua (đã ghép cặp, đã đếm).
+    raw["_stop"] = {"time","reason","evidence"}, raw["_log"] = [{"time","event"}] trong 60 phút qua.
+    Hỏi tình trạng / vì sao dừng / sự cố gần đây -> trả lời thẳng, không cần gọi tool."""
+    out = telemetry({k: v for k, v in raw.items() if k in _LIVE}, fsm, set_rpm)
+    log = events({"events": raw.get("_log", [])}, fsm, count=True)
+    out["last_hour"] = {k: v for k, v in log.items() if k not in ("window_min", "line_now")}
+    if raw.get("_stop"):
+        s = raw["_stop"]
+        out["last_stop"] = {"at": s["time"], "reason": s["reason"], "evidence": s["evidence"]}
+    return out
+
+
+def summarize(name, args, raw, fsm, set_rpm=30, count=False):
     """Kết quả thô của tool -> dict model đọc. Lệnh điều khiển: giữ nguyên ok / lỗi của FSM."""
     if name == "get_live_telemetry":
         return telemetry(raw, fsm, set_rpm)
     if name == "query_blackbox_logs":
         if "events" in raw:
-            return events(raw, fsm)
+            return events(raw, fsm, count)
         unit = raw.get("unit")
         lim = {"temperature": TEMP_MAX_C, "current": CURRENT_HIGH_MA}.get(raw.get("metric"))
         high = lim is not None and raw.get("max", 0) >= lim

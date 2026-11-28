@@ -195,7 +195,11 @@ def data():
 
 def train():
     if not (MERGED / "config.json").exists():
-        hist = lora_train.train_lora(str(BASE_DIR), TRAIN_FILE, MERGED, chat_kwargs=CHAT_KW, **LORA_CFG)
+        cfg = dict(LORA_CFG)
+        if os.environ.get("ABN_FULL"):   # "lr,epochs": full fine-tune (model bỏ lớp), vd "3e-5,2"
+            lr, ep = os.environ["ABN_FULL"].split(",")
+            cfg.update(full=True, lr=float(lr), epochs=int(ep))
+        hist = lora_train.train_lora(str(BASE_DIR), TRAIN_FILE, MERGED, chat_kwargs=CHAT_KW, **cfg)
         json.dump(hist, open(RUN / "train_history.json", "w", encoding="utf-8"), indent=2)
 
 

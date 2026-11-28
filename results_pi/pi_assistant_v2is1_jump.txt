@@ -1,0 +1,63 @@
+frequency(48)=1400000000
+temp=32.7'C
+starting llama-server (warm-up ~40 s on Pi 3B)...
+assistant: Hello! I'm here to monitor and control the conveyor. How can I assist you with it today?
+ready (warm-up 37.7 s). Type a message, /help for commands.
+
+> assistant: Hello! I can monitor and control the conveyor. How can I assist you with it today?
+   (first word 1.2 s, done 5.7 s | prompt tokens read 10 | KV depth 319)
+> (sensor scenario = both)
+> [say] One moment, checking.   (at 3.9 s)
+[jump] tool name known at 5.6 s -> writing the fixed part of the call
+[tool] get_live_telemetry({"metric": "all"}) -> {"status":"attention","issues":["temperature high","current high"],"speed_rpm":30,"current_ma":1850,"temp_c":68.0,"products":412}
+assistant: The motor temperature is high at 68.0 C, and the motor current is also high at 1850 mA. Suggest checking the motor.
+   (filler at 3.9 s | report first word at 14.3 s | done 22.5 s | report prompt tokens 60 | KV depth 469)
+> [say] One moment, checking.   (at 2.9 s)
+[jump] tool name known at 4.6 s -> writing the fixed part of the call
+[tool] request_set_speed({"target_speed_rpm": 20}) -> {"ok":true,"speed_rpm":20}
+assistant: The belt is now running at 20 rpm.
+   (filler at 2.9 s | report first word at 10.9 s | done 13.8 s | report prompt tokens 30 | KV depth 559)
+> [say] One moment, checking.   (at 2.7 s)
+[jump] tool name known at 4.5 s -> writing the fixed part of the call
+[tool] get_live_telemetry({"metric": "all"}) -> {"status":"attention","issues":["temperature high","current high"],"speed_rpm":20,"current_ma":1850,"temp_c":68.0,"products":412}
+assistant: The motor temperature is high at 68.0 C, and the motor current is also high at 1850 mA. Suggest checking the motor.
+   (filler at 2.7 s | report first word at 14.1 s | done 23.0 s | report prompt tokens 60 | KV depth 696)
+> [say] One moment, checking.   (at 2.8 s)
+[tool] get_last_stop_reason({}) -> {"stopped_at":"10:42","reason":"jam detected","evidence":"motor current spiked to 2900 mA","line_now":"running"}
+assistant: The belt stopped at 10:42 due to a jam. The motor current spiked to 2900 mA. Suggest checking the jam.
+   (filler at 2.8 s | report first word at 13.1 s | done 22.6 s | report prompt tokens 59 | KV depth 820)
+> (history reset: too long, KV depth 820)
+[say] One moment, checking.   (at 1.7 s)
+[jump] tool name known at 3.2 s -> writing the fixed part of the call
+[tool] query_blackbox_logs({"target_metric": "all_events", "lookback_minutes": 60}) -> {"window_min":60,"status":"all resolved","events":[{"type":"jam","at":"10:42","cleared_at":"10:47","resolved":true}]}
+assistant: There was one incident in the last hour: a jam at 10:42, cleared at 10:47, and resolved. The line is running normally again.
+   (filler at 1.7 s | report first word at 14.3 s | done 23.4 s | report prompt tokens 59 | KV depth 433)
+> (history cleared)
+> (sensor scenario = normal)
+> (machine state = JAMMED)
+> [say] One moment, checking.   (at 2.4 s)
+[jump] tool name known at 4.3 s -> writing the fixed part of the call
+[tool] request_line_restart({"target_speed_rpm": 30, "reason": "operator request"}) -> {"ok":false,"error":"rejected by safety arbiter: line is JAMMED, clear and acknowledge the alarm first"}
+assistant: The belt is jammed. Please clear the jam first.
+   (filler at 2.4 s | report first word at 13.2 s | done 16.1 s | report prompt tokens 44 | KV depth 395)
+> [say] One moment, checking.   (at 2.7 s)
+[tool] acknowledge_alarm({}) -> {"ok":true}
+assistant: Acknowledged the alarm.
+   (filler at 2.7 s | report first word at 7.9 s | done 9.2 s | report prompt tokens 30 | KV depth 462)
+> [say] One moment, checking.   (at 3.0 s)
+[jump] tool name known at 4.9 s -> writing the fixed part of the call
+[tool] request_line_restart({"target_speed_rpm": 30, "reason": "operator request"}) -> {"ok":true,"speed_rpm":30}
+assistant: The belt is now running at 30 rpm.
+   (filler at 3.0 s | report first word at 12.8 s | done 15.7 s | report prompt tokens 30 | KV depth 560)
+> [say] One moment, checking.   (at 2.7 s)
+[jump] tool name known at 4.5 s -> writing the fixed part of the call
+[tool] get_live_telemetry({"metric": "all"}) -> {"status":"normal","speed_rpm":30,"current_ma":1200,"temp_c":40.0,"products":412,"last_incident":{"type":"jam","at":"02:28","cleared_at":"02:28","resolved":true}}
+assistant: The belt is running normally. The last jam was cleared at 02:28. No issues reported.
+   (filler at 2.7 s | report first word at 16.7 s | done 22.7 s | report prompt tokens 82 | KV depth 708)
+> assistant: I can't write poems, but I can help with the conveyor. How can I assist with the conveyor today?
+   (first word 2.9 s, done 9.0 s | prompt tokens read 24 | KV depth 755)
+> [guard] danger_force_stop: belt stopped at 0.00 s (before the model) -> {"ok":true}
+assistant: Stopping the belt now. Please check the person and use the e-stop if needed.
+> bye
+frequency(48)=1400000000
+temp=62.8'C

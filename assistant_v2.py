@@ -918,7 +918,8 @@ def eval_v2(cfg, label):
 
 
 def model_cfg(path, label):
-    ref = next(c for c in st.all_configs() if c["name"] == AN.BASE and c["quant"] == "F16")
+    base = re.sub(r"-L\d+$", "", AN.BASE)     # Qwen3-0.6B-L20 (bỏ lớp, prune_hf.py): cùng cấu hình chat với Qwen3-0.6B
+    ref = next(c for c in st.all_configs() if c["name"] == base and c["quant"] == "F16")
     return dict(ref, file=Path(path), label=label)
 
 

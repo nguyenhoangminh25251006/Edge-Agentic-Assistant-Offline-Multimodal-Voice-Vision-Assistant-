@@ -84,7 +84,7 @@ def cosine_schedule(optimizer, total_steps, warmup_fraction=0.05):
 
 def train_lora(base, data_path, out_dir, *, r=64, alpha=128, dropout=0.05, lr=2e-4, epochs=3, bs=1, accum=16,
                max_len=1800, seed=0, log_every=10, grad_checkpointing=False,
-               val_ratio=0.0, eval_every=30, patience=3, min_delta=1e-4, chat_kwargs=None):
+               val_ratio=0.0, eval_every=30, patience=3, min_delta=1e-4, chat_kwargs=None, full=False):
     """Dạy model `base` (tên trên Hugging Face hoặc thư mục) bằng LoRA, gộp rồi lưu vào out_dir.
 
     r, alpha        kích thước LoRA (r lớn = học được nhiều hơn, tốn hơn). alpha/r thường là 2.
@@ -107,8 +107,10 @@ def train_lora(base, data_path, out_dir, *, r=64, alpha=128, dropout=0.05, lr=2e
     model = AutoModelForCausalLM.from_pretrained(base, dtype=torch.float32).to(device)
 
     # Gắn LoRA vào mọi lớp tuyến tính (trừ lớp đầu ra), đúng kiểu thường dùng cho model nhỏ.
-    model = get_peft_model(model, LoraConfig(r=r, lora_alpha=alpha, lora_dropout=dropout,
-                                              target_modules="all-linear", task_type="CAUSAL_LM"))
+    # full=True: học toàn bộ trọng số (dùng cho model đã bỏ lớp, LoRA không đủ để hồi phục).
+    if not full:
+        model = get_peft_model(model, LoraConfig(r=r, lora_alpha=alpha, lora_dropout=dropout,
+                                                  target_modules="all-linear", task_type="CAUSAL_LM"))
     if grad_checkpointing:
         model.gradient_checkpointing_enable()
         model.enable_input_require_grads()
@@ -207,14 +209,14 @@ def train_lora(base, data_path, out_dir, *, r=64, alpha=128, dropout=0.05, lr=2e
                     v.copy_(best_state[k].to(v.device))
 
     # Gộp LoRA vào trọng số gốc: sau bước này model là một model thường, không cần thư viện peft nữa.
-    model = model.merge_and_unload().eval()
+    model = (model if full else model.merge_and_unload()).eval()
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     model.save_pretrained(out, safe_serialization=True)
     tokenizer.save_pretrained(out)
     history.update(seconds=round(time.time() - start), trainable_params=trainable, total_params=total,
                    examples=len(examples) + len(val_examples),
-                   settings=dict(base=base, r=r, alpha=alpha, lr=lr, epochs=epochs, bs=bs, accum=accum,
+                   settings=dict(base=base, full=full, r=r, alpha=alpha, lr=lr, epochs=epochs, bs=bs, accum=accum,
                                  val_ratio=val_ratio, eval_every=eval_every, patience=patience))
     (out / "training_log.json").write_text(json.dumps(history, indent=1), encoding="utf-8")
     print("Đã lưu model đã gộp:", out)
