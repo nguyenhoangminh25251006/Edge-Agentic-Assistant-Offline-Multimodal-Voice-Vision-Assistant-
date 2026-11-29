@@ -31,6 +31,25 @@ pip install -r requirements.txt
 python -m app     # serves API + built SPA on http://0.0.0.0:8000
 ```
 
+## Operator Login
+
+The HMI now requires an operator sign-in. Accounts are provisioned by an
+administrator; there is no sign-up page and no default password.
+
+```bash
+cd hmi-web/backend
+python -m app.auth_cli add-user --username alice --name "Alice"
+python -m app.auth_cli list-users
+```
+
+The first account can also be created from
+`EAA_HMI_BOOTSTRAP_USER` / `EAA_HMI_BOOTSTRAP_PASSWORD` on a fresh database.
+Credentials and sessions live in a dedicated `hmi_auth.db`, separate from the
+orchestrator's read-only `edge_system.db`.
+
+See [docs/AUTHENTICATION.md](docs/AUTHENTICATION.md) for the full before/after,
+security model, API reference, and deployment blast zone.
+
 ## Key Environment Variables
 
 | Variable | Default (Linux / Windows) | Description |
@@ -43,5 +62,13 @@ python -m app     # serves API + built SPA on http://0.0.0.0:8000
 | `EAA_STATION_ID` | `CVY001` | Active conveyor station ID (overrides `config.json`) |
 | `EAA_STATIONS` | *(single station)* | Optional comma-separated station list (`ID:Name:Host,...`) |
 | `EAA_SENSORS` | `motor_driver:Motor Driver,rotary_encoder:Rotary Encoder,...` | Comma-separated interchangeable sensor pills (`id:Label,...`), overridden live whenever `hmi.telemetry` sends `sensors` |
-| `EAA_OPERATOR_NAME` | `Operator` | Active operator display name |
+| `EAA_OPERATOR_NAME` | `Operator` | Fallback operator display name (auth disabled, or before login) |
+| `EAA_HMI_AUTH_ENABLED` | `true` | Require operator login; `false` is a break-glass recovery switch |
+| `EAA_HMI_AUTH_DB` | `backend/data/hmi_auth.db` | Writable SQLite database for accounts and sessions |
+| `EAA_HMI_PBKDF2_ITERATIONS` | `600000` | Password hash cost |
+| `EAA_HMI_SESSION_TTL_S` | `86400` | Server-side session lifetime (browser-session cookie still ends on close) |
+| `EAA_HMI_COOKIE_SECURE` | `false` | Set `true` when serving over HTTPS |
+| `EAA_HMI_BOOTSTRAP_USER` | *(unset)* | One-time first account when the auth DB is empty |
+| `EAA_HMI_BOOTSTRAP_PASSWORD` | *(unset)* | One-time password for the bootstrap account |
+| `EAA_HMI_BOOTSTRAP_NAME` | username | Display name for the bootstrap account |
 | `EAA_HMI_PORT` | `8000` | HTTP/WebSocket listening port |

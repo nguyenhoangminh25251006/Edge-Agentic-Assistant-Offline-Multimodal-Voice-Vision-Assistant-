@@ -1,7 +1,10 @@
 import type {
+  AuthContextInfo,
+  AuthUser,
   CommandRequest,
   CommandResponse,
   HmiSettings,
+  LoginResponse,
   LogEntry,
   LogFilters,
   LogPage,
@@ -21,9 +24,13 @@ export class ApiError extends Error {
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, {
     ...init,
+    credentials: "same-origin",
     headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
   });
   if (!res.ok) {
+    if (res.status === 401 && path !== "/api/auth/login") {
+      window.dispatchEvent(new Event("hmi:unauthorized"));
+    }
     let detail = res.statusText;
     try {
       const body = await res.json();
@@ -48,6 +55,11 @@ function logParams(filters: Partial<LogFilters>): URLSearchParams {
 }
 
 export const api = {
+  authContext: () => request<AuthContextInfo>("/api/auth/context"),
+  login: (body: { username: string; password: string }) =>
+    request<LoginResponse>("/api/auth/login", { method: "POST", body: JSON.stringify(body) }),
+  logout: () => request<{ ok: boolean }>("/api/auth/logout", { method: "POST" }),
+  me: () => request<AuthUser>("/api/auth/me"),
   system: () => request<SystemInfo>("/api/system"),
   state: () => request<StateSnapshot>("/api/state"),
   sendCommand: (body: CommandRequest) =>

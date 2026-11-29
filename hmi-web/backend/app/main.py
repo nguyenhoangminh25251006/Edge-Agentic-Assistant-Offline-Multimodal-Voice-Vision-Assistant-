@@ -15,13 +15,14 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import __version__
+from .auth import AuthService
 from .commands import CommandPublisher
 from .config import Settings
 from .deps import Services
 from .hub import WebSocketHub
 from .ingest import OrchestratorIngest
 from .logs import LogService
-from .routers import camera, control, events, settings, system
+from .routers import auth, camera, control, events, settings, system
 from .schemas import HmiSettings
 from .state import HmiState
 
@@ -36,6 +37,14 @@ def create_app(cfg: Settings | None = None) -> FastAPI:
         context = zmq.asyncio.Context()
         hub = WebSocketHub(cfg.ws_queue_size)
         state = HmiState(cfg, hub)
+        auth_service = await AuthService.create(cfg)
+        await auth_service.bootstrap_from_env()
+        if cfg.auth_enabled and await auth_service.count_users() == 0:
+            LOGGER.error(
+                "AUTH ENABLED BUT NO ACCOUNTS EXIST: provision one with "
+                "`python -m app.auth_cli add-user` or set EAA_HMI_BOOTSTRAP_USER/PASSWORD. "
+                "The login endpoint will return 503 until an account exists."
+            )
         cal_cfg = cfg.master_config.get("calibration") if isinstance(cfg.master_config.get("calibration"), dict) else {}
         state.hmi_settings = HmiSettings.model_validate(cal_cfg)
         services = Services(
@@ -45,15 +54,17 @@ def create_app(cfg: Settings | None = None) -> FastAPI:
             ingest=OrchestratorIngest(cfg, state, context),
             commands=CommandPublisher(cfg, context),
             logs=LogService(cfg.db_path, state),
+            auth=auth_service,
         )
         services.commands.start()
         await services.ingest.start()
         state.set_connection(database_available=services.logs.available)
         app.state.services = services
         LOGGER.info(
-            "HMI gateway ready (station=%s, db=%s, sub=%s, push=%s)",
+            "HMI gateway ready (station=%s, db=%s, auth=%s, sub=%s, push=%s)",
             cfg.station_id,
             cfg.db_path or "memory-only",
+            "enabled" if auth_service.enabled else "DISABLED",
             cfg.hmi_sub_endpoint,
             cfg.ui_push_endpoint,
         )
@@ -63,6 +74,7 @@ def create_app(cfg: Settings | None = None) -> FastAPI:
             await services.ingest.stop()
             services.commands.stop()
             await services.logs.close()
+            await services.auth.close()
             await hub.close()
             context.term()
 
@@ -77,11 +89,12 @@ def create_app(cfg: Settings | None = None) -> FastAPI:
         app.add_middleware(
             CORSMiddleware,
             allow_origins=list(cfg.cors_origins),
+            allow_credentials=True,
             allow_methods=["GET", "POST", "PUT"],
             allow_headers=["*"],
         )
 
-    for module in (system, control, events, camera, settings):
+    for module in (auth, system, control, events, camera, settings):
         app.include_router(module.router)
 
     _mount_frontend(app, cfg.frontend_dist)

@@ -12,6 +12,14 @@
     }
   ],
   "operator": "Operator",
+  "auth": {
+    "enabled": true,
+    "db_path": null,
+    "pbkdf2_iterations": 600000,
+    "session_ttl_s": 86400,
+    "cookie_secure": false,
+    "session_cookie": "eaa_hmi_session"
+  },
   "sensors": [
     {
       "id": "motor_driver",

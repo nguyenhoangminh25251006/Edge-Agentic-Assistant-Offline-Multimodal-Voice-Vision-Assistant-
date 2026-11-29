@@ -368,3 +368,19 @@ export type WsMessage =
   | { type: "settings"; data: HmiSettings; ts: number }
   | { type: "snapshot_ready"; data: { event_id: string }; ts: number }
   | { type: "pong"; data: null; ts?: number };
+
+export interface AuthUser {
+  username: string;
+  display_name: string;
+}
+
+export interface LoginResponse {
+  user: AuthUser;
+}
+
+export interface AuthContextInfo {
+  station_id: string;
+  station_name: string;
+  auth_enabled: boolean;
+  accounts_configured: boolean;
+}

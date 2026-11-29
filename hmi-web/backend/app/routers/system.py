@@ -8,6 +8,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, WebSocket
 
 from .. import __version__
+from ..auth_deps import UserDep, origin_allowed, websocket_user
 from ..deps import Services, get_services, get_ws_services
 from ..schemas import (
     CalibrationBounds,
@@ -47,7 +48,7 @@ async def health(services: ServicesDep) -> dict[str, object]:
 
 
 @router.get("/api/system", response_model=SystemInfo)
-async def system_info(services: ServicesDep) -> SystemInfo:
+async def system_info(services: ServicesDep, user: UserDep) -> SystemInfo:
     cfg = services.settings
     raw = cfg.master_config
     station = services.state.station
@@ -59,7 +60,7 @@ async def system_info(services: ServicesDep) -> SystemInfo:
         station=station,
         stations=stations or [station],
         sensors=sensors,
-        operator=cfg.operator_name,
+        operator=user.display_name,
         speed_limits=SpeedLimits(
             min_mms=cfg.speed_min_mms, max_mms=cfg.speed_max_mms, step_mms=cfg.speed_step_mms
         ),
@@ -76,7 +77,7 @@ async def system_info(services: ServicesDep) -> SystemInfo:
 
 
 @router.get("/api/state", response_model=StateSnapshot)
-async def state_snapshot(services: ServicesDep) -> StateSnapshot:
+async def state_snapshot(services: ServicesDep, _user: UserDep) -> StateSnapshot:
     _refresh_connection(services)
     return services.state.snapshot()
 
@@ -84,6 +85,19 @@ async def state_snapshot(services: ServicesDep) -> StateSnapshot:
 @router.websocket("/ws")
 async def stream(websocket: WebSocket) -> None:
     services = get_ws_services(websocket)
+    if not origin_allowed(websocket, services):
+        await websocket.accept()
+        await websocket.close(code=4403)
+        return
+    user, token = await websocket_user(websocket)
+    if user is None:
+        await websocket.accept()
+        await websocket.close(code=4401)
+        return
     _refresh_connection(services)
     initial = WsMessage(type="snapshot", data=services.state.snapshot().model_dump(mode="json"))
-    await services.hub.serve(websocket, initial)
+
+    async def guard() -> bool:
+        return await services.auth.resolve_session(token, touch=False) is not None
+
+    await services.hub.serve(websocket, initial, guard=guard if services.auth.enabled else None)

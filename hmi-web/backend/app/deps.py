@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from fastapi import Request, WebSocket
 
@@ -13,6 +14,9 @@ from .ingest import OrchestratorIngest
 from .logs import LogService
 from .state import HmiState
 
+if TYPE_CHECKING:  # pragma: no cover - import cycle guard
+    from .auth import AuthService
+
 
 @dataclass(slots=True)
 class Services:
@@ -22,6 +26,7 @@ class Services:
     ingest: OrchestratorIngest
     commands: CommandPublisher
     logs: LogService
+    auth: AuthService
 
 
 def get_services(request: Request) -> Services:
