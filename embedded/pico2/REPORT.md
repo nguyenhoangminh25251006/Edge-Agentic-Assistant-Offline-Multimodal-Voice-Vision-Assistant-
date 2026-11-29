@@ -265,6 +265,10 @@ Model ABn (Qwen2.5-0.5B fine-tune, gọi tool kiểu `<tool_call>`, ~9–10 s/l�
 
 ### 9.3 Sơ đồ nối dây
 
+![Sơ đồ chân Pico 2 (phía logic)](images/wiring_pico2.png)
+
+Nét liền = đã nối và test trên băng (29/11), nét đứt = code sẵn, chưa lắp linh kiện. Sơ đồ chi tiết từng khối (kèm điện trở, diode) ở dưới.
+
 **(a) Pi 3B ↔ Pico 2 (đủ cho M2, test ngay khi Pico về)**
 ```
 Pi 3B header                          Pico 2
