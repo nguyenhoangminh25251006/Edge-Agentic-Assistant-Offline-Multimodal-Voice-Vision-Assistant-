@@ -1,7 +1,7 @@
 # Báo cáo: Firmware MCU trên Raspberry Pi Pico 2 (thay STM32U585 của UNO Q)
 
 > Nhánh `embedded` · Jira: CH-235 (đề xuất), CH-236 (tổng), CH-237→CH-244 (M0–M7), CH-103 (wake word), CH-239 (bridge)
-> Cập nhật: 2026-11-26 · Trạng thái: **đã chạy trên Pico 2 thật (cắm USB vào PC), 30/30 test phần cứng đạt; đã build được cho UNO Q (STM32U585) nhưng chưa có board để chạy.** Chưa nối dây Pi 3B, motor, sensor, mic.
+> Cập nhật: 2026-11-29 · Trạng thái: **chạy trên Pico 2 thật với băng tải thật (motor TG-05 24 V qua BTS7960, E-stop, mic INMP441, camera), 30/30 test phần cứng đạt; tốc độ băng đã hiệu chỉnh bằng camera; vật dừng dưới camera sai ≤ 1.3 mm.** PC đóng vai Pi 3B qua USB. Đã build cho UNO Q nhưng chưa có board. Chưa lắp INA226, MLX90614, E18, encoder.
 
 ---
 
@@ -19,11 +19,15 @@
 | Link B-03 + safety FSM trên Pico thật | ✅ **30/30** | `embedded/pi/hil_test.py` (mục 12.1) |
 | Watchdog phần cứng | ✅ **đo thật** | firmware cố ý treo → chip reset sau ~0.55 s (500 ms + 50 ms trễ lệnh) |
 | Port sang UNO Q (STM32U585) | ✅ build, ⏳ chưa có board | cùng code + cùng thông số với Pico; Flash 811 KB / 2 MB, RAM 174 KB / 768 KB (gồm wake word và clip bench; mục 13) |
-| Sensor INA226, MLX90614, E18-D80NK, E-stop | ✅ code, ⏳ chưa có hàng | |
-| Mic I2S qua PIO + wake word + kênh audio cho STT | ✅ model "Hey Edgie" chạy trên Pico (chưa có mic: test bằng clip trong flash) | `kws/WAKEWORD_REPORT.md` |
+| Motor TG-05 24 V + BTS7960 (GP2 RPWM, GP4/GP5 R_EN/L_EN) | ✅ **chạy trên băng thật** | `hil_test` 30/30 có motor; đọc lại chân EN: 1/1 khi chạy, 0/0 khi dừng (mục 12.3) |
+| Hiệu chỉnh tốc độ băng | ✅ **đo bằng camera** | PWM = 94 + 14.27 × mm/s, dải 12–60 mm/s; đặt 30 → thật 31.0 mm/s (mục 12.3) |
+| Dừng vật dưới camera (160 mm từ đầu motor) | ✅ **3 lần: −1.3 / +1.0 / +0.9 mm** | `pi/camera_stop.py` (mục 12.3) |
+| E-stop (GP14, NC xuống GND) | ✅ trên băng thật | hở → SAFE_STOP; T1 19 µs |
+| Sensor INA226, MLX90614, E18-D80NK | ✅ code, ⏳ chưa lắp | |
+| Mic INMP441 (I2S qua PIO, GP10/11/12) + wake word + kênh audio cho STT | ✅ **qua mic thật**: TC-ResNet8 nhận 56/60 câu "Hey Edgie" phát qua loa, 0 lần báo nhầm / 15 phút | `kws/WAKEWORD_REPORT.md` §3.5 |
 | Công cụ phía Pi: `link_test.py`, `audio_rx.py`, `voice_to_belt.py` | ✅ test | `link_test.py` chạy với `MockMcu` thật của orchestrator: HELLO → RUN → telemetry → quá dòng → EVENT + ACK, 0 frame lỗi |
 
-**Chưa làm / chưa kiểm được:** nối dây UART thật với Pi 3B (link đã test qua USB, cùng code), motor + BTS7960, sensor, mic (bỏ qua theo yêu cầu), giọng người thật cho wake word, encoder (không thuộc phase này, CH-107), chạy trên UNO Q thật, nối `transport_profile: pipe` trong orchestrator (CH-200).
+**Chưa làm / chưa kiểm được:** nối dây UART thật với Pi 3B (link đã test qua USB, cùng code), INA226 / MLX90614 / E18, giọng người thật cho wake word, encoder (không thuộc phase này, CH-107), chạy trên UNO Q thật, nối `transport_profile: pipe` trong orchestrator (CH-200).
 
 ---
 
@@ -132,9 +136,9 @@ CLEAR_FAULT chỉ thành công khi **nguyên nhân đã hết** (E-stop đóng, 
 
 ## 6. Điều khiển motor
 
-- BTS7960: RPWM = PWM 20 kHz (ngoài vùng nghe), LPWM giữ 0 (băng chạy 1 chiều), R_EN + L_EN chung 1 chân.
+- BTS7960: RPWM = PWM 20 kHz (ngoài vùng nghe), LPWM giữ 0 (băng chạy 1 chiều), R_EN (GP4) + L_EN (GP5) luôn bật/tắt cùng lúc.
 - Ramp setpoint 50 mm/s² (Kconfig; tốc độ thật của băng, đã hiệu chỉnh bằng camera: PWM = 94 + 14.27 × mm/s) để không giật băng và giảm xung dòng.
-- **Open-loop (mặc định, vì CH-107 chưa có encoder):** `pwm‰ = 100 + 1.8 × mm/s`. Hai hệ số này **phải hiệu chuẩn**: chạy vài mức PWM, đo tốc độ băng thật bằng thước + đồng hồ, sửa `CONFIG_EAA_OPENLOOP_PWM_OFFSET_PM` và `..._GAIN_X100`. `speed_mms` trong telemetry lúc này là **ước lượng** — ghi rõ trong báo cáo.
+- **Open-loop (mặc định, vì CH-107 chưa có encoder):** `pwm‰ = 94 + 14.27 × mm/s`, **đã hiệu chỉnh trên băng thật bằng camera** (mục 12.3; công thức cũ 100 + 1.8 × mm/s sai ~8 lần). Dải setpoint 12–60 mm/s. `speed_mms` trong telemetry vẫn là ước lượng (không có encoder), sai số đo được ≤ 1 mm/s ở 15 và 30 mm/s. Đổi nguồn motor hoặc băng thì phải hiệu chỉnh lại.
 - **Encoder không thuộc phase này** (CH-107). Code closed-loop cũ vẫn để tắt (`CONFIG_EAA_ENCODER=n`), không dùng để biện minh cho tần số vòng.
 - Thread tự đo **jitter chu kỳ** và **thời gian thực thi** → `eaa status`; đây là số liệu cho NFR-01 (≤ 1 ms).
 
@@ -192,10 +196,10 @@ model hiện chỉ có wake (silence / unknown / wake).
 ```
 
 ### 7.2 Mic I2S bằng PIO (chỗ duy nhất riêng của RP2350)
-Zephyr chưa có driver I2S cho RP2350 nên tao viết chương trình PIO 8 lệnh (master, 64 BCK/frame, lấy mẫu sườn lên). Khi FIFO đầy, PIO dừng cả BCK nên **không bao giờ lệch kênh trái/phải** — chỉ mất mẫu (đếm `overruns`). Mẫu 24-bit → 16-bit bằng dịch phải `CONFIG_EAA_MIC_GAIN_SHIFT` (mặc định 7; nhỏ hơn = to hơn). Sang STM32: thay file này bằng driver SAI/I2S của Zephyr qua cùng `audio_in.h`.
+Zephyr chưa có driver I2S cho RP2350 nên tao viết chương trình PIO 8 lệnh (master, 64 BCK/frame, lấy mẫu sườn lên). Khi FIFO đầy, PIO dừng cả BCK nên **không bao giờ lệch kênh trái/phải** — chỉ mất mẫu (đếm `overruns`). Mẫu 24-bit → 16-bit bằng dịch phải `CONFIG_EAA_MIC_GAIN_SHIFT` (mặc định 5, đo trên INMP441 thật; nhỏ hơn = to hơn). Sang STM32: thay file này bằng driver SAI/I2S của Zephyr qua cùng `audio_in.h`.
 
 ### 7.3 Model wake word — trạng thái thật
-Đã có model thật: **DS-CNN-S int8 "Hey Edgie"** (TFLite Micro + CMSIS-NN), train bằng giọng TTS (≈ 1.000 người nói tổng hợp) + Google Speech Commands. Trên Pico 2: output trùng từng bit với PC (14/14 clip), HIL 30/30 khi model chạy liên tục, jitter 231 µs. Giới hạn: **chưa có giọng người thật** → phải thu giọng team rồi fine-tune (WAKEWORD_REPORT.md §7). Đường Edge Impulse (`kws_ei.cpp`) vẫn giữ làm phương án thay thế, không còn là mặc định.
+Model đang chạy: **TC-ResNet8 int8 "Hey Edgie"** (TFLite Micro + CMSIS-NN), 17.9 ms/lần, mỗi 60 ms khi có tiếng nói. Train trên GPU bằng giọng TTS + giọng châu Á (clone từ L2-ARCTIC, speechocean762) + Google Speech Commands. Qua mic INMP441 thật trên board: 56/60 câu wake, 3/60 câu dễ nhầm, 0 lần báo nhầm trong 15 phút phòng trống (DS-CNN-S cũ: 55/60, 4/60, 4). Giới hạn: **chưa có giọng người thật** (giọng test là TTS phát qua loa) → thu giọng team bằng `pi/mic_rec.py --collect wake` (WAKEWORD_REPORT.md §3.5). Đường Edge Impulse (`kws_ei.cpp`) vẫn giữ làm phương án thay thế, không còn là mặc định.
 
 ---
 
@@ -402,8 +406,8 @@ pipeline = OrchestratorPipeline(settings, transport=PipeTransport(reader, writer
 | T2 (M2) | Link + safety tự động | `hil_test.py` | 30/30 | ✅ qua USB (pctest); ⏳ chạy lại qua UART thật với Pi |
 | T3 (M2) | Link soak 10 phút | `link_test.py --soak 600` | ≈ 20 Hz, 0 frame lỗi | ⏳ (qua USB đã thấy 20.00 Hz, 0 lỗi) |
 | T4 (M2) | Rút dây TX của Pi | rút GP1 khi đang chạy | SAFE_STOP + HEARTBEAT_TIMEOUT; cắm lại → HELLO lại | ⏳ cần dây |
-| T5 (M3) | E-stop | gỡ jumper GP14 khi chạy | HARDWARE_ESTOP, PWM = 0 ngay; nối lại → ESTOP_RELEASED; `clear` → STOPPED | ⏳ (logic ✅ host test; đọc chân ✅: GP14 hở → "OPEN") |
-| T6 (M3) | PWM không tải | `run 100`, đo GP2 | 20 kHz, duty ≈ 28%; EN = 1 | ⏳ cần đồng hồ/scope |
+| T5 (M3) | E-stop | gỡ jumper GP14 khi chạy | HARDWARE_ESTOP, PWM = 0 ngay; nối lại → ESTOP_RELEASED; `clear` → STOPPED | ✅ trên băng thật (hở → SAFE_STOP, EN = 0; T1 19 µs) |
+| T6 (M3) | Motor + băng | `eaa run`, camera | băng chạy, EN = 1/1, tốc độ thật = setpoint | ✅ đặt 15 → 14.9, đặt 30 → 31.0 mm/s (mục 12.3) |
 | T7 (M3) | Sensor | bản full, `eaa status` | dòng/nhiệt hợp lý; rút sensor → SENSOR_LOSS | ⏳ chưa có hàng |
 | T8 (M4) | Fault injection vật lý | chắn beam > 3 s, nung MLX, quá tải motor | đúng event + reason | ⏳ (logic ✅ host test) |
 | T9 (M5) | Jitter có motor + sensor + mic | `eaa jreset`, 10 phút, `eaa status` | ≤ 1000 µs | ✅ 129 µs khi chưa có sensor I2C/motor; ⏳ đo lại khi đủ |
@@ -438,6 +442,28 @@ Ghi số liệu với nhãn **"Pico 2 + Pi 3B (proxy)"** như quy ước ở CH-
 | Kênh audio | `eaa wake` → 80 128 mẫu (5.01 s, 16 kHz) qua CDC, 0 frame lỗi (mẫu = 0 vì chưa cắm mic) |
 
 Lỗi chỉ lộ ra khi chạy trên phần cứng, đã sửa: (1) `eaa bootsel` bị watchdog reset ra khỏi bootloader; (2) cổng CDC thứ 3 không nhận dữ liệu; (3) shell in nhiệt độ "chưa lắp" thành 3276.7 °C.
+
+### 12.3 Trên băng tải thật (2026-11-29, bản `benchpc`, PC đóng vai Pi)
+
+Băng 40 × 9 cm, motor giảm tốc TG-05 24 V qua BTS7960, E-stop jumper GP14–GND, webcam nhìn từ trên xuống ở vị trí 160 mm tính từ đầu motor (chỗ camera nhìn đẹp nhất).
+
+| Test | Kết quả |
+|---|---|
+| Motor chạy / dừng | lên đúng setpoint, dừng có ramp, không lỗi; chiều quay đã sửa bằng cách đảo 2 dây motor |
+| Đọc lại chân EN | lỗi cũ: luôn đọc 0 vì RP2350 tắt bộ đọc input của chân output → cấu hình `OUTPUT \| INPUT`; giờ 1/1 khi chạy, 0/0 khi dừng |
+| T1 E-stop (`eaa t1test`) | **19 µs** (max 33 µs); đường qua vòng điều khiển 8.6 ms |
+| `hil_test.py` có motor | **30/30**, jitter max 138 µs |
+| Tốc độ thật (băng dính đen dán ngang băng, camera đo thời gian 1 vòng 785 mm, 3 vòng mỗi mức) | PWM 280 / 370 / 640 / 1000 → **12.6 / 19.4 / 39.0 / 63.1 mm/s** |
+| Công thức mới | `PWM = 94 + 14.27 × mm/s` (sai ≤ 11‰); kiểm lại sau khi nạp: đặt 15 → **14.9**, đặt 30 → **31.0 mm/s** |
+| Dừng vật dưới camera (`pi/camera_stop.py`) | 3 lần chạy từ đầu motor: **−1.3 / +1.0 / +0.9 mm** so với vị trí đích |
+
+![Tốc độ thật theo PWM](images/belt_speed_calibration.png)
+
+![Băng dính đi qua camera ở 30 mm/s](images/tape_pass_30mms.jpg)
+
+![Vật dừng dưới camera: đích (đặt bằng tay) và 3 lần chạy; đỏ = đích, vàng = mép trước của vật](images/camera_stop_runs.jpg)
+
+**Cách `camera_stop.py` làm:** chưa có encoder và E18, nên camera đóng vòng: Pi gửi RUN qua B-03, camera theo dõi mép trước của vật (mọi thứ không phải màu xanh của băng), gửi STOP sớm một khoảng `lead` để ramp dừng đúng vạch đích. Sau mỗi lần chạy, script đo chỗ dừng thật và sửa `lead` một nửa sai số. Sai số còn lại chủ yếu do camera 17 hình/giây (giữa 2 hình vật đi ~0.7 mm). Đổi vị trí đích: đặt vật vào chỗ đẹp nhất rồi chạy `--calibrate`.
 
 ### 12.2 Trên máy tính
 | Kiểm tra | Kết quả |
