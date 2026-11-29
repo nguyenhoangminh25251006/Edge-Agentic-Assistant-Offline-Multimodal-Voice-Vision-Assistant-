@@ -1,0 +1,110 @@
+{
+ "model": "artifacts\\trial_kws_s.tflite",
+ "thr": 0.95,
+ "groups": {
+  "Hindi (L2-ARCTIC)": {
+   "wake_n": 14,
+   "miss": 0,
+   "neg_n": 75,
+   "fa": 0,
+   "miss_pct": 0.0,
+   "fa_pct": 0.0
+  },
+  "INMP441 replay: Hindi (L2-ARCTIC)": {
+   "wake_n": 13,
+   "miss": 0,
+   "neg_n": 32,
+   "fa": 0,
+   "miss_pct": 0.0,
+   "fa_pct": 0.0
+  },
+  "INMP441 replay: Korean (L2-ARCTIC)": {
+   "wake_n": 20,
+   "miss": 4,
+   "neg_n": 35,
+   "fa": 0,
+   "miss_pct": 20.0,
+   "fa_pct": 0.0
+  },
+  "INMP441 replay: Mandarin (L2-ARCTIC)": {
+   "wake_n": 25,
+   "miss": 2,
+   "neg_n": 34,
+   "fa": 1,
+   "miss_pct": 8.0,
+   "fa_pct": 2.9411764705882355
+  },
+  "INMP441 replay: Mandarin (speechocean)": {
+   "wake_n": 62,
+   "miss": 5,
+   "neg_n": 96,
+   "fa": 0,
+   "miss_pct": 8.064516129032258,
+   "fa_pct": 0.0
+  },
+  "INMP441 replay: Vietnamese (L2-ARCTIC)": {
+   "wake_n": 26,
+   "miss": 1,
+   "neg_n": 35,
+   "fa": 0,
+   "miss_pct": 3.8461538461538463,
+   "fa_pct": 0.0
+  },
+  "INMP441 replay: western TTS (held-out voices)": {
+   "wake_n": 163,
+   "miss": 23,
+   "neg_n": 68,
+   "fa": 1,
+   "miss_pct": 14.110429447852761,
+   "fa_pct": 1.4705882352941178
+  },
+  "Korean (L2-ARCTIC)": {
+   "wake_n": 20,
+   "miss": 0,
+   "neg_n": 73,
+   "fa": 0,
+   "miss_pct": 0.0,
+   "fa_pct": 0.0
+  },
+  "Mandarin (L2-ARCTIC)": {
+   "wake_n": 26,
+   "miss": 1,
+   "neg_n": 75,
+   "fa": 3,
+   "miss_pct": 3.8461538461538463,
+   "fa_pct": 4.0
+  },
+  "Mandarin (speechocean)": {
+   "wake_n": 64,
+   "miss": 3,
+   "neg_n": 214,
+   "fa": 1,
+   "miss_pct": 4.6875,
+   "fa_pct": 0.4672897196261682
+  },
+  "Speech Commands (real)": {
+   "wake_n": 0,
+   "miss": 0,
+   "neg_n": 2250,
+   "fa": 2,
+   "miss_pct": null,
+   "fa_pct": 0.08888888888888889
+  },
+  "Vietnamese (L2-ARCTIC)": {
+   "wake_n": 27,
+   "miss": 0,
+   "neg_n": 75,
+   "fa": 0,
+   "miss_pct": 0.0,
+   "fa_pct": 0.0
+  },
+  "western TTS (held-out voices)": {
+   "wake_n": 167,
+   "miss": 15,
+   "neg_n": 202,
+   "fa": 5,
+   "miss_pct": 8.982035928143713,
+   "fa_pct": 2.4752475247524752
+  }
+ }
+}

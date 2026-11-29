@@ -28,4 +28,9 @@ const char *kws_backend(void);
 #ifdef __cplusplus
 }
 #endif
+/* Raw mic capture for debugging ('kws rec', voice.c): arm, then read back once full. */
+#define KWS_REC_MAX (16000 * 3)
+void kws_rec_arm(size_t n);
+size_t kws_rec_done(const int16_t **buf);
+
 #endif

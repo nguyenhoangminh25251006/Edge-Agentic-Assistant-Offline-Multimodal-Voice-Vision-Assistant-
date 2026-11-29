@@ -186,18 +186,22 @@ config EAA_AUDIO_SAMPLE_RATE
 
 config EAA_I2S_PIN_BCK
 	int "I2S bit clock GPIO (word select is the next GPIO)"
-	default 12
+	default 10
 	depends on EAA_VOICE
 
 config EAA_I2S_PIN_SD
 	int "I2S data-in GPIO"
-	default 14
+	default 12
 	depends on EAA_VOICE
 
 config EAA_MIC_GAIN_SHIFT
 	int "24-bit to 16-bit conversion right shift (smaller = louder)"
-	default 7
+	default 5
 	range 0 8
+	help
+	  INMP441: -26 dBFS (24-bit) at 94 dB SPL. Shift 8 = plain 16-bit; each step down is +6 dB.
+	  5 (+18 dB) puts speech at 0.5-1 m around -35..-25 dBFS RMS, the middle of the training
+	  levels (train.py Aug: -45..-10 dBFS); 7 measured -45..-37 on the bench (edge of the range).
 	depends on EAA_VOICE
 
 config EAA_CMD_WINDOW_MS
@@ -219,7 +223,14 @@ if EAA_KWS_TFLM
 
 choice EAA_KWS_MODEL
 	prompt "Wake-word model used live"
-	default EAA_KWS_MODEL_S
+	default EAA_KWS_MODEL_TCRES8
+
+config EAA_KWS_MODEL_TCRES8
+	bool "TC-ResNet8 (temporal convolutions, 64k parameters)"
+	help
+	  Default since the Asian-accent / real-mic round (kws/WAKEWORD_REPORT.md section 3.5):
+	  18 ms per run on the Pico 2 (DS-CNN-S 62 ms), and on clips replayed through the
+	  board's own INMP441 it misses 6.1 % (DS-CNN-S 11.3 %) at 0.7 % false accepts.
 
 config EAA_KWS_MODEL_S
 	bool "DS-CNN-S (64 channels, 4 blocks)"
@@ -231,8 +242,9 @@ endchoice
 
 config EAA_KWS_STRIDE_HOPS
 	int "Run the model every N hops of 20 ms"
+	default 3 if EAA_KWS_MODEL_TCRES8
 	default 5
-	range 4 12
+	range 2 12
 	help
 	  Wake latency is the priority. Measured on the Pico 2: DS-CNN-S takes
 	  ~65 ms per run, so 5 hops (100 ms) uses ~65 % of the core while someone
@@ -243,9 +255,12 @@ config EAA_KWS_STRIDE_HOPS
 	  19.8 false wakes/h of non-stop speech. The old 10 hops + threshold 80:
 	  p50 222 / p90 336 ms, FRR 10.8 %, 19.8 /h. Below 4 hops the 65 ms model
 	  would not fit between runs.
+	  TC-ResNet8 (18 ms) runs every 3 hops (60 ms): ~30 % of the core while
+	  someone speaks, and a decision every 60 ms instead of 100 ms.
 
 config EAA_KWS_SMOOTH
 	int "Average of the last N model scores"
+	default 3 if EAA_KWS_MODEL_TCRES8
 	default 2
 	range 1 8
 
@@ -259,7 +274,7 @@ config EAA_KWS_ARENA_KB
 
 config EAA_KWS_MODEL_RAM_KB
 	int "Copy the live model to SRAM (KiB buffer, 0 = run from flash)"
-	default 80 if EAA_KWS_BENCH
+	default 80 if EAA_KWS_BENCH || EAA_KWS_MODEL_TCRES8
 	default 48
 	help
 	  48 KiB fits DS-CNN-S (44.9 KB). The bench build uses 80 KiB so the
@@ -299,6 +314,7 @@ config EAA_RP2350_DSP
 
 config EAA_KWS_THRESHOLD_PCT
 	int "Keyword confidence needed to act (%)"
+	default 90 if EAA_KWS_MODEL_TCRES8
 	default 95 if EAA_KWS_TFLM
 	default 80
 	depends on EAA_VOICE || EAA_KWS_TFLM

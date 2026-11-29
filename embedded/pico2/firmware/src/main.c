@@ -99,7 +99,11 @@ static int cmd_status(const struct shell *sh, size_t argc, char **argv)
 	bridge_get_stats(&b);
 	shell_print(sh, "state %s fault 0x%02x flags 0x%02x setpoint %u mm/s", state_name(s.state),
 		    s.fault_reason, s.flags, s.setpoint_mms);
-	shell_print(sh, "speed %u mm/s pwm %u/1000", control_speed_mms(), control_pwm_pm());
+	int r_en, l_en;
+
+	(void)motor_en_levels(&r_en, &l_en);
+	shell_print(sh, "speed %u mm/s pwm %u/1000, pads R_EN %d L_EN %d", control_speed_mms(),
+		    control_pwm_pm(), r_en, l_en);
 	char temp[24];
 
 	if (x.temp_c10 == B03_TEMP_NOT_INSTALLED) {

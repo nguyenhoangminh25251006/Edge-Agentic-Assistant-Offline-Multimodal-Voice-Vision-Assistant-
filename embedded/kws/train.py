@@ -40,10 +40,14 @@ LABELS = ["silence", "unknown", "wake"]
 class Aug:
     def __init__(self, rng):
         self.rng = rng
-        self.noise = [read_wav(f) for f in sorted(NOISE.glob("*.wav"))]
+        files = sorted(NOISE.glob("*.wav"))
+        self.noise = [read_wav(f) for f in files if not f.name.startswith("inmp441")]
+        # background recorded by the board's own INMP441 (room, fans, USB supply hum): 30 % of the noise
+        self.mic_noise = [read_wav(f) for f in files if f.name.startswith("inmp441")]
 
     def noise_clip(self, n=SR):
-        x = self.noise[self.rng.integers(len(self.noise))]
+        pool = self.mic_noise if self.mic_noise and self.rng.random() < 0.3 else self.noise
+        x = pool[self.rng.integers(len(pool))]
         o = self.rng.integers(0, len(x) - n)
         return x[o:o + n].astype(np.float32)
 
@@ -92,13 +96,23 @@ def load_split(split):
     return items
 
 
-def featurise(items, aug, reps, n_silence, rng, augment=True):
+def featurise(items, aug, reps, n_silence, rng, augment=True, accent_boost=1):
+    """accent_boost: extra augmented copies of the Asian-accent positives (gen_accent.py, ac_*) and of
+    the clips re-recorded through the board's INMP441 (replay.py, rr_*), so together they weigh about
+    half of the wake class although they are ~25% of the files."""
     X, y = [], []
     cache = {}
     for f, lab in items:
         if f not in cache:
             cache[f] = read_wav(f)
-        for _ in range(reps.get(lab, 1)):
+        # Asian-accent (ac_*) and real-mic replays (rr_*: speaker -> INMP441 -> Pico, replay.py)
+        # rr_* are boosted for BOTH classes: boosting only replayed positives taught the model
+        # "sounds like this mic = wake" (false accepts on replayed speech went up to 9-14 %).
+        # The replayed set must keep the same wake/non-wake ratio as the whole set, else the model
+        # learns "this mic = wake": rr negatives get 3x more copies (rr wake 3 x boost, rr unknown 1 x 3 x boost).
+        boost = accent_boost > 1 and (f.name.startswith("rr_") or (lab == 2 and f.name.startswith("ac_")))
+        n = reps.get(lab, 1) * (accent_boost if boost else 1) * (3 if boost and lab == 1 else 1)
+        for _ in range(n):
             pcm = aug(cache[f]) if augment else cache[f].astype(np.int16)
             X.append(fe.mfcc(pcm, fe.NFRAMES))
             y.append(lab)
@@ -340,6 +354,8 @@ def main():
     ap.add_argument("--epochs", type=int, default=30)
     ap.add_argument("--thr", type=float, default=0.8)
     ap.add_argument("--bench-clips", action="store_true")
+    ap.add_argument("--accent-boost", type=int, default=4,
+                    help="copies x this for ac_* positives (delete artifacts/features.npz after changing)")
     ap.add_argument("--no-export", action="store_true",
                     help="trial run: write artifacts/trial_* only, keep the firmware models")
     a = ap.parse_args()
@@ -359,7 +375,7 @@ def main():
         t0 = time.time()
         aug = Aug(rng)
         tr, va, te = load_split("train"), load_split("val"), load_split("test")
-        Xtr, ytr = featurise(tr, aug, {2: 3, 1: 1}, 4000, rng)
+        Xtr, ytr = featurise(tr, aug, {2: 3, 1: 1}, 4000, rng, accent_boost=a.accent_boost)
         Xva, yva = featurise(va, aug, {2: 2, 1: 1}, 500, rng)
         Xte, yte = featurise(te, aug, {2: 4, 1: 1}, 500, rng)  # augmented held-out voices
         np.savez_compressed(cache, Xtr=Xtr, ytr=ytr, Xva=Xva, yva=yva, Xte=Xte, yte=yte)

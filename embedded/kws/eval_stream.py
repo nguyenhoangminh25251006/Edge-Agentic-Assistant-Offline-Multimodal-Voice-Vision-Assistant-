@@ -130,10 +130,11 @@ def main():
     ap.add_argument("--infer-ms", type=float, default=None,
                     help="MCU inference time added to the latency (default: measured S 65, XS 24)")
     ap.add_argument("--tag", default="")
+    ap.add_argument("--model", default=None, help="tflite path (default artifacts/kws_<arch>.tflite)")
     ap.add_argument("--thrs", type=int, nargs="+", default=[50, 60, 70, 80, 90, 95, 97, 98, 99])
     a = ap.parse_args()
     infer = a.infer_ms if a.infer_ms is not None else {"s": 65.3, "xs": 24.1}.get(a.arch, 0.0)
-    m8 = Int8Model((ART / f"kws_{a.arch}.tflite").read_bytes())
+    m8 = Int8Model((Path(a.model) if a.model else ART / f"kws_{a.arch}.tflite").read_bytes())
     rng = np.random.default_rng(11)
     aug = Aug(np.random.default_rng(5))
 

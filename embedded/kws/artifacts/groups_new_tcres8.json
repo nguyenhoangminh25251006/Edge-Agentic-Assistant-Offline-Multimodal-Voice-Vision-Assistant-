@@ -1,0 +1,62 @@
+{
+ "model": "artifacts\\trial_kws_tcres8.tflite",
+ "thr": 0.9,
+ "groups": {
+  "Hindi (L2-ARCTIC)": {
+   "wake_n": 42,
+   "miss": 1,
+   "neg_n": 225,
+   "fa": 5,
+   "miss_pct": 2.380952380952381,
+   "fa_pct": 2.2222222222222223
+  },
+  "Korean (L2-ARCTIC)": {
+   "wake_n": 60,
+   "miss": 0,
+   "neg_n": 219,
+   "fa": 3,
+   "miss_pct": 0.0,
+   "fa_pct": 1.36986301369863
+  },
+  "Mandarin (L2-ARCTIC)": {
+   "wake_n": 78,
+   "miss": 3,
+   "neg_n": 225,
+   "fa": 5,
+   "miss_pct": 3.8461538461538463,
+   "fa_pct": 2.2222222222222223
+  },
+  "Mandarin (speechocean)": {
+   "wake_n": 192,
+   "miss": 4,
+   "neg_n": 642,
+   "fa": 4,
+   "miss_pct": 2.0833333333333335,
+   "fa_pct": 0.6230529595015576
+  },
+  "Speech Commands (real)": {
+   "wake_n": 0,
+   "miss": 0,
+   "neg_n": 6750,
+   "fa": 9,
+   "miss_pct": null,
+   "fa_pct": 0.13333333333333333
+  },
+  "Vietnamese (L2-ARCTIC)": {
+   "wake_n": 81,
+   "miss": 0,
+   "neg_n": 225,
+   "fa": 4,
+   "miss_pct": 0.0,
+   "fa_pct": 1.7777777777777777
+  },
+  "western TTS (held-out voices)": {
+   "wake_n": 501,
+   "miss": 20,
+   "neg_n": 606,
+   "fa": 26,
+   "miss_pct": 3.992015968063872,
+   "fa_pct": 4.29042904290429
+  }
+ }
+}

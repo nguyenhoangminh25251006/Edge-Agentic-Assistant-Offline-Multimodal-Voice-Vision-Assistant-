@@ -1,0 +1,16 @@
+/*
+ * Bench build with the PC playing the Pi (Pico 2 + BTS7960 + motor + INMP441, no sensors yet).
+ * Applied on top of rpi_pico2_rp2350a_m33.overlay by:  .\build.ps1 benchpc
+ *
+ *  - B-03 bridge on the second USB CDC ACM port (like pctest), so embedded/pi/hil_test.py
+ *    and link_test.py run from the PC. Command audio to the Pi is off in this build.
+ *  - Unlike pctest, the E-stop keeps the REAL polarity: GP14 must be held at GND by the
+ *    E-stop NC contact (or a jumper). Open = E-stop, the motor cannot run. Safe on the rig.
+ */
+
+/ {
+	chosen {
+		eaa,bridge-uart = &cdc_acm_audio;
+		/delete-property/ eaa,audio-uart;
+	};
+};

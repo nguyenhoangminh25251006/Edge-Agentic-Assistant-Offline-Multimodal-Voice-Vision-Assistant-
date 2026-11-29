@@ -44,6 +44,8 @@ void motor_apply(bool enable, uint16_t pwm_pm);
 /* T1 hard-stop path: driver off now (ISR-safe), stays off until motor_unkill(). */
 void motor_kill(uint32_t detect_cyc);
 void motor_unkill(void);
+/* Pad levels read back from R_EN / L_EN (-1 = L_EN tied to R_EN, no second pin). */
+int motor_en_levels(int *r_en, int *l_en);
 void motor_loop_saw_stop(void);
 struct eaa_t1_stats {
 	uint32_t count;        /* hard stops measured */

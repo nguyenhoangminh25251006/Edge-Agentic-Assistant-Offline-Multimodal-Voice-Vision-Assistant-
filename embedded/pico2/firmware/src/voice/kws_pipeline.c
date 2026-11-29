@@ -41,7 +41,11 @@ void kws_pause(int on)
 
 const struct kws_model_info *kws_selected_model(void)
 {
+#if defined(CONFIG_EAA_KWS_MODEL_TCRES8)
+	return &kws_model_tcres8_info;
+#else
 	return IS_ENABLED(CONFIG_EAA_KWS_MODEL_XS) ? &kws_model_xs_info : &kws_model_s_info;
+#endif
 }
 
 void kws_cycles_init(void)
@@ -168,11 +172,13 @@ int kws_pipeline_hop(const int16_t *hop, uint8_t *score_pct)
 	unsigned int sum = 0;
 
 	hist[hist_i] = (uint8_t)CLAMP(lrintf(p * 100.0f), 0, 100);
+	st.max_raw_pct = MAX(st.max_raw_pct, hist[hist_i]);
 	hist_i = (hist_i + 1) % SMOOTH;
 	for (int i = 0; i < SMOOTH; i++) {
 		sum += hist[i];
 	}
 	st.last_score_pct = (uint8_t)(sum / SMOOTH);
+	st.max_score_pct = MAX(st.max_score_pct, st.last_score_pct);
 	if (st.last_score_pct >= CONFIG_EAA_KWS_THRESHOLD_PCT && refractory == 0) {
 		refractory = REFRACTORY;
 		memset(hist, 0, sizeof(hist));

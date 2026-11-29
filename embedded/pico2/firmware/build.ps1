@@ -5,7 +5,7 @@
 #   .\build.ps1 test       -> host unit tests (protocol + safety state machine)
 # Toolchain: run ..\tools\setup_zephyr.sh once (Git Bash) -> %USERPROFILE%\zephyrproject
 #   .\build.ps1 unoq       -> Arduino UNO Q MCU (STM32U585) build, compile-only check for now
-param([ValidateSet("full", "bench", "pctest", "unoq", "test")][string]$Variant = "full")
+param([ValidateSet("full", "bench", "benchpc", "pctest", "unoq", "test")][string]$Variant = "full")
 
 $ErrorActionPreference = "Continue"  # west/cmake write progress to stderr; check $LASTEXITCODE
 $ZP = "$env:USERPROFILE\zephyrproject"
@@ -30,6 +30,10 @@ if ($Variant -eq "test") {
 $bd = "$ZP\b-$Variant"
 $extra = @()
 if ($Variant -eq "bench") { $extra = @("--", "-DCONFIG_EAA_INA226=n", "-DCONFIG_EAA_MLX90614=n") }
+if ($Variant -eq "benchpc") {
+    $extra = @("--", "-DCONFIG_EAA_INA226=n", "-DCONFIG_EAA_MLX90614=n",
+               "-DEXTRA_DTC_OVERLAY_FILE=boards/bench_pc.overlay")
+}
 if ($Variant -eq "pctest") {
     $extra = @("--", "-DCONFIG_EAA_INA226=n", "-DCONFIG_EAA_MLX90614=n",
                "-DEXTRA_DTC_OVERLAY_FILE=boards/pc_test.overlay")

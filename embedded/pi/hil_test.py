@@ -2,7 +2,7 @@
 
 On a PC with only the Pico 2 plugged in (firmware built with `build.ps1 pctest`):
     python hil_test.py --link COM8 --console COM7 --audio COM6
-On the Pi 3B with the real wiring (bench/full firmware; GP11 jumpered to GND):
+On the Pi 3B with the real wiring (bench/full firmware; GP14 jumpered to GND):
     python3 hil_test.py --link /dev/serial0 --console /dev/ttyACM0 --audio /dev/ttyACM1
 
 --link    B-03 control link (the port the orchestrator would use)

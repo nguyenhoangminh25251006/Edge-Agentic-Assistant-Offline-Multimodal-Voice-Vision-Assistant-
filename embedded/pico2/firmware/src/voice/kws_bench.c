@@ -14,6 +14,7 @@
 #include <zephyr/sys/sys_io.h>
 #include <zephyr/linker/section_tags.h>
 #include "kws_engine.h"
+#include "kws.h"
 #ifdef KWS_FE_CMSIS_DSP
 #include <arm_math.h>
 #endif
@@ -179,6 +180,38 @@ static int cmd_stream(const struct shell *sh, size_t argc, char **argv)
 	return 0;
 }
 
+#if defined(CONFIG_EAA_VOICE)
+static int cmd_rec(const struct shell *sh, size_t argc, char **argv)
+{
+	int ms = argc > 1 ? atoi(argv[1]) : 1000;
+	size_t n = (size_t)CLAMP(ms, 10, 3000) * 16;
+	const int16_t *b;
+	size_t got = 0;
+
+	kws_rec_arm(n);
+	for (int i = 0; i < 400 && (got = kws_rec_done(&b)) == 0; i++) {
+		k_msleep(10);
+	}
+	if (got == 0) {
+		shell_error(sh, "no mic samples (mic not running?)");
+		return -EIO;
+	}
+	shell_print(sh, "REC %u samples 16000 Hz", (unsigned int)got);
+	static char line[64 * 4 + 1];
+
+	for (size_t i = 0; i < got; i += 64) {
+		size_t m = MIN((size_t)64, got - i);
+
+		for (size_t j = 0; j < m; j++) {
+			snprintk(&line[j * 4], 5, "%04x", (uint16_t)b[i + j]);
+		}
+		shell_print(sh, "%s", line);
+	}
+	shell_print(sh, "REC END");
+	return 0;
+}
+
+#endif
 static int cmd_stats(const struct shell *sh, size_t argc, char **argv)
 {
 	struct kws_stats s;
@@ -188,8 +221,9 @@ static int cmd_stats(const struct shell *sh, size_t argc, char **argv)
 	shell_print(sh, "model %s, %u frames, %u inferences, %u VAD-skipped, %u detections",
 		    kws_engine_model() ? kws_engine_model()->name : "-", s.frames, s.inferences,
 		    s.gated, s.detections);
-	shell_print(sh, "level %d dBFS, noise floor %d dBFS, last score %u%%", (int)s.last_db,
-		    (int)s.noise_floor_db, s.last_score_pct);
+	shell_print(sh, "level %d dBFS, noise floor %d dBFS, last score %u%%, max %u%% (raw %u%%)",
+		    (int)s.last_db, (int)s.noise_floor_db, s.last_score_pct, s.max_score_pct,
+		    s.max_raw_pct);
 	if (s.frames) {
 		shell_print(sh, "MFCC avg %u us max %u us; inference avg %u us max %u us",
 			    us((uint32_t)(s.fe_cycles_sum / s.frames)), us(s.fe_cycles_max),
@@ -350,6 +384,10 @@ SHELL_STATIC_SUBCMD_SET_CREATE(kws_cmds,
 	SHELL_CMD(bench, NULL, "Benchmark both models on the clips stored in flash", cmd_bench),
 	SHELL_CMD_ARG(stream, NULL, "stream [xs]  clips through the streaming pipeline",
 		      cmd_stream, 1, 1),
+#if defined(CONFIG_EAA_VOICE)
+	SHELL_CMD_ARG(rec, NULL, "rec [ms]  capture raw mic samples (max 3000 ms), print as hex",
+		      cmd_rec, 1, 1),
+#endif
 	SHELL_CMD_ARG(stats, NULL, "stats [reset]  live pipeline counters", cmd_stats, 1, 1),
 	SHELL_SUBCMD_SET_END);
 SHELL_CMD_REGISTER(kws, &kws_cmds, "Wake word 'Hey Edgie' (TFLite Micro)", NULL);

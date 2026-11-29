@@ -51,6 +51,9 @@ if(CONFIG_EAA_KWS_TFLM)
     src/voice/kws_engine.cpp
     src/voice/model/kws_s.cc
     src/voice/model/kws_xs.cc)
+  if(CONFIG_EAA_KWS_MODEL_TCRES8 OR CONFIG_EAA_KWS_BENCH)
+    target_sources(app PRIVATE src/voice/model/kws_tcres8.cc)
+  endif()
   if(CONFIG_EAA_KWS_CMSIS_DSP)
     target_compile_definitions(app PRIVATE KWS_FE_CMSIS_DSP)
   endif()
@@ -75,6 +78,6 @@ if(CONFIG_EAA_KWS_TFLM)
   if(CONFIG_EAA_KWS_BENCH)
     target_sources(app PRIVATE src/voice/kws_bench.c src/voice/model/kws_bench_clips.cc
         src/voice/model/kws_ei.cc src/voice/model/kws_tiny.cc
-        src/voice/model/kws_cnn.cc src/voice/model/kws_tcres8.cc)
+        src/voice/model/kws_cnn.cc)
   endif()
 endif()

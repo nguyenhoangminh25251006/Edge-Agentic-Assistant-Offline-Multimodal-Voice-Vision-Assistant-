@@ -1,6 +1,8 @@
-/* BTS7960 (IBT-2) driver: RPWM = forward PWM, LPWM held at 0 (belt runs one way),
- * R_EN + L_EN tied together on one GPIO with an external pull-down, so the driver
- * is disabled whenever the MCU is in reset or not driving the pin. */
+/* BTS7960 (IBT-2) driver: RPWM = forward PWM, LPWM held at 0 (belt runs one way).
+ * R_EN and L_EN: either tied together on motor-en-gpios, or on two pins
+ * (motor-en-gpios = R_EN, motor-en2-gpios = L_EN). Both always switch together
+ * (a single half-bridge cannot drive the motor). External pull-downs keep the
+ * driver disabled whenever the MCU is in reset or not driving the pins. */
 #include <string.h>
 #include <zephyr/kernel.h>
 #include <zephyr/drivers/gpio.h>
@@ -15,6 +17,15 @@ LOG_MODULE_REGISTER(motor, LOG_LEVEL_INF);
 static const struct pwm_dt_spec rpwm = PWM_DT_SPEC_GET_BY_NAME(USER, rpwm);
 static const struct pwm_dt_spec lpwm = PWM_DT_SPEC_GET_BY_NAME(USER, lpwm);
 static const struct gpio_dt_spec en = GPIO_DT_SPEC_GET(USER, motor_en_gpios);
+static const struct gpio_dt_spec en2 = GPIO_DT_SPEC_GET_OR(USER, motor_en2_gpios, {0});
+
+static inline void en_set(int v)
+{
+	(void)gpio_pin_set_dt(&en, v);
+	if (en2.port != NULL) {
+		(void)gpio_pin_set_dt(&en2, v);
+	}
+}
 
 /* Hard cut path (T1): a safety trip or the E-stop interrupt calls motor_kill()
  * directly, so the motor stops in microseconds instead of waiting for the next
@@ -35,6 +46,14 @@ int motor_init(void)
 	}
 	int rc = gpio_pin_configure_dt(&en, GPIO_OUTPUT_INACTIVE);
 
+	if (en2.port != NULL) {
+		if (!gpio_is_ready_dt(&en2)) {
+			LOG_ERR("motor EN2 not ready");
+			return -ENODEV;
+		}
+		rc |= gpio_pin_configure_dt(&en2, GPIO_OUTPUT_INACTIVE);
+	}
+
 	rc |= pwm_set_dt(&rpwm, CONFIG_EAA_PWM_PERIOD_NS, 0);
 	rc |= pwm_set_dt(&lpwm, CONFIG_EAA_PWM_PERIOD_NS, 0);
 	return rc;
@@ -45,12 +64,12 @@ static void write_locked(bool enable, uint16_t pwm_pm)
 	uint32_t pulse = (uint32_t)(((uint64_t)CONFIG_EAA_PWM_PERIOD_NS * pwm_pm) / 1000U);
 
 	if (!enable) { /* driver off first, then duty 0 */
-		(void)gpio_pin_set_dt(&en, 0);
+		en_set(0);
 		(void)pwm_set_dt(&rpwm, CONFIG_EAA_PWM_PERIOD_NS, 0);
 		return;
 	}
 	(void)pwm_set_dt(&rpwm, CONFIG_EAA_PWM_PERIOD_NS, pulse);
-	(void)gpio_pin_set_dt(&en, 1);
+	en_set(1);
 }
 
 void motor_apply(bool enable, uint16_t pwm_pm)
@@ -71,7 +90,7 @@ void motor_kill(uint32_t detect_cyc)
 {
 	k_spinlock_key_t key = k_spin_lock(&lock);
 
-	(void)gpio_pin_set_dt(&en, 0); /* BTS7960 R_EN/L_EN low: both half-bridges off */
+	en_set(0); /* BTS7960 R_EN/L_EN low: both half-bridges off */
 	uint32_t us = k_cyc_to_us_ceil32(k_cycle_get_32() - detect_cyc);
 
 	write_locked(false, 0);
@@ -85,6 +104,13 @@ void motor_kill(uint32_t detect_cyc)
 		t1.max_us = MAX(t1.max_us, us);
 	}
 	k_spin_unlock(&lock, key);
+}
+
+int motor_en_levels(int *r_en, int *l_en)
+{
+	*r_en = gpio_pin_get_raw(en.port, en.pin);
+	*l_en = en2.port != NULL ? gpio_pin_get_raw(en2.port, en2.pin) : -1;
+	return 0;
 }
 
 void motor_unkill(void)

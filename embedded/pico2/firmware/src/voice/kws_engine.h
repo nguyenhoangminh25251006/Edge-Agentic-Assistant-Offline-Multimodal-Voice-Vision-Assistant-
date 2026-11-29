@@ -34,6 +34,8 @@ struct kws_stats {
 	float noise_floor_db;
 	float last_db;
 	uint8_t last_score_pct;
+	uint8_t max_score_pct;   /* highest smoothed score since the last reset */
+	uint8_t max_raw_pct;     /* highest single-inference wake score */
 };
 const struct kws_model_info *kws_selected_model(void);
 void kws_pipeline_reset(void);

@@ -1,3 +1,4 @@
+#include <string.h>
 /* Voice front end on the MCU (team decision in CH-102, task CH-103 / CH-243).
  *
  *  mic (16 kHz) -> keyword spotter every 250 ms (low priority, same core as the
@@ -49,6 +50,38 @@ static void do_stop(uint8_t conf)
 	LOG_INF("voice STOP (%u%%) -> belt stopped by MCU", conf);
 }
 
+
+/* Debug capture ('kws rec'): the next KWS_REC_MAX samples straight from the mic. */
+static int16_t rec_buf[KWS_REC_MAX];
+static atomic_t rec_want;   /* samples still to capture */
+static size_t rec_len;
+
+void kws_rec_arm(size_t n)
+{
+	rec_len = 0;
+	atomic_set(&rec_want, (atomic_val_t)MIN(n, (size_t)KWS_REC_MAX));
+}
+
+size_t kws_rec_done(const int16_t **buf)
+{
+	*buf = rec_buf;
+	return atomic_get(&rec_want) == 0 ? rec_len : 0;
+}
+
+static void rec_feed(const int16_t *s, size_t n)
+{
+	atomic_val_t want = atomic_get(&rec_want);
+
+	if (want <= 0 || n == 0) {
+		return;
+	}
+	size_t k = MIN(n, (size_t)want);
+
+	memcpy(&rec_buf[rec_len], s, k * 2);
+	rec_len += k;
+	atomic_set(&rec_want, want - (atomic_val_t)k);
+}
+
 static void voice_thread(void *a, void *b, void *c)
 {
 	size_t slice_len = MIN(kws_slice_samples(), ARRAY_SIZE(slice));
@@ -75,6 +108,8 @@ static void voice_thread(void *a, void *b, void *c)
 		if (!mic_running) {
 			k_sleep(K_MSEC(20));
 		}
+
+		rec_feed(chunk, n);
 
 		/* mic health: a dead or unwired mic gives a constant value */
 		for (size_t i = 0; i < n; i++) {

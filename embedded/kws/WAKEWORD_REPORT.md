@@ -9,7 +9,8 @@ Mọi con số dưới đây là **số đo thật** trên Pico 2 hoặc trên P
 |---|---|
 | Cụm từ | **"Hey Edgie"** (/heɪ ˈɛdʒi/, 3 âm tiết, từ chữ *Edge* của dự án) |
 | Kiến trúc | Wake word trên **MCU**, STT/SLM trên **MPU** — MCU nghe liên tục, Linux chỉ thức dậy sau `VOICE_EVENT WAKE` |
-| Model chốt | **DS-CNN-S int8** — 23.747 tham số, 2,66 M MAC, 44,9 KB flatbuffer, arena 23 KB |
+| **Vòng 2 (29/11), §3.5** | Model live mới: **TC-ResNet8 int8**, train thêm giọng châu Á (Việt, Hàn, Trung, Ấn). Đo trên board qua **mic INMP441 thật**: 56/60 wake, 3/60 câu dễ nhầm báo nhầm, **0** báo nhầm trong 15 phút phòng trống. Inference **17,9 ms**, chạy mỗi 60 ms, CPU 32 % khi có tiếng nói, trễ wake p90 **112 ms**. Các dòng dưới là vòng 1 (DS-CNN-S) |
+| Model chốt (vòng 1) | **DS-CNN-S int8** — 23.747 tham số, 2,66 M MAC, 44,9 KB flatbuffer, arena 23 KB |
 | Chạy trên Pico 2 | MFCC **0,44–0,55 ms / 20 ms**; inference **65 ms** (weights trong SRAM); chạy mỗi **100 ms** chỉ khi có tiếng nói |
 | Độ trễ wake (từ lúc nói xong "Hey Edgie" tới khi MCU gửi WAKE) | **p50 80 ms · p90 233 ms** (trước: 222 / 336 ms) — ưu tiên số 1 của pipeline, §4.4 |
 | Tải CPU | **2,7 %** khi im lặng (chỉ MFCC + VAD) · **~68 %** khi có người nói (vẫn dưới các luồng an toàn) |
@@ -130,6 +131,106 @@ Chạy lại:
 * Train: `python train.py --arch {s,xs,ei,tiny,cnn,tcres8}`. Từ giờ chạy bằng `.venv-gpu` (GTX 1060, TF 2.10), không dùng CPU.
 * Streaming: `python eval_stream.py --arch tcres8 --stride 5 --smooth 3 --infer-ms 0 --tag _cmp`.
 * Trên Pico: `kws bench` (thêm `v` để in từng clip).
+
+### 3.5 Vòng 2 (29/11): giọng châu Á, mic INMP441 thật, đổi sang TC-ResNet8
+Đây là số đo đầu tiên **qua mic thật**: INMP441 nối Pico 2 (GP10/11/12), model chạy trên board.
+Vẫn **chưa có giọng người thật**. Giọng để test là TTS phát qua loa PC đặt cạnh mic.
+
+**3.5.1 Dữ liệu giọng châu Á** (`gen_accent.py`, chạy GPU)
+* Giọng tham chiếu lấy từ người thật nói tiếng Anh không bản xứ:
+  * L2-ARCTIC (HuggingFace `NathanRoll/l2-arctic-dataset` và `vuihocrnd/l2-arctic-cleaned`), 16 người châu Á:
+    * Việt: HQTV, PNV, THV, TLV.
+    * Hàn: HJK, YKWK, HKK, YDCK.
+    * Trung: BWC, LXC, NCC, TXHC.
+    * Ấn: ASI, RRBI, TNI, SVBI.
+  * speechocean762 (`mispeech/speechocean762`): khoảng 250 người nói tiếng Trung là tiếng mẹ đẻ, cả người lớn và trẻ em.
+* **F5-TTS** clone từng giọng để đọc "Hey Edgie". F5 tự đoán độ dài quá ngắn cho câu 2 chữ, nên phải cố định độ dài.
+* **Whisper** nghe lại từng clip:
+  * Clip wake chỉ được giữ nếu Whisper nghe ra "hey edg…". Khoảng 50–70% clip qua được.
+  * Câu dễ nhầm chỉ được giữ nếu Whisper *không* nghe ra "edgy".
+* Kết quả:
+  * 1.144 clip "Hey Edgie" giọng châu Á, gồm 936 train, 57 val, 151 test.
+  * 1.020 câu dễ nhầm, cùng 2.960 đoạn 1 giây giọng châu Á thật làm mẫu âm.
+* Chia theo người nói: TLV, YDCK, TXHC, SVBI (mỗi ngôn ngữ một người) chỉ nằm trong tập test.
+* Lúc train, các clip giọng châu Á được nhân ×4 bản augment, nên chiếm khoảng 35% mẫu dương.
+* License: L2-ARCTIC là CC BY-NC, weights F5-TTS cũng chỉ cho phi thương mại. Dùng cho đồ án thì được, bán sản phẩm thì phải thay nguồn.
+
+**3.5.2 Mic INMP441 trên Pico** (đo bằng `kws rec` và `pi/mic_rec.py`)
+* Driver PIO I2S chạy đúng:
+  * Dạng sóng liền, không bị tràn hay lệch bit.
+  * Không có DC, không có mẫu bị kẹt.
+  * Tone 1 kHz phát từ loa cao hơn nền 67 dB.
+* Gain `EAA_MIC_GAIN_SHIFT` đổi từ 7 sang **5**, tức 24-bit >> 5:
+  * Với gain 7, tiếng nói chỉ được -45..-37 dBFS, nằm ở mép dưới dải mức âm đã dùng để train.
+  * Đối chiếu xiaozhi-esp32: họ đọc INMP441 ở 32-bit rồi `>> 12`, tương đương 24-bit `>> 4`, không có AGC trên đường I2S.
+* Nhiễu nền phòng đo (PC và GPU đang chạy): -36..-39 dBFS RMS.
+  * 73% năng lượng dưới 100 Hz, có đỉnh 40 Hz và 725 Hz.
+  * Đã thu 2 phút nhiễu này vào `noise/inmp441_room.wav`. Augment dùng nó ở 30% số lần thêm nhiễu.
+
+**3.5.3 Theo giọng, clip sạch, giọng chưa thấy khi train** (`eval_groups.py`, ngưỡng S 95% / TC 90%, mỗi clip chấm 3 lần: sạch + 2 bản augment)
+
+| Nhóm | S cũ: bỏ sót | S mới: bỏ sót | TC cũ: bỏ sót | TC mới: bỏ sót |
+|---|---|---|---|---|
+| Trung (speechocean, 192) | 13,0 % | 4,7 % | 8,9 % | **2,1 %** |
+| Trung (L2-ARCTIC, 78) | 10,3 % | 7,7 % | 7,7 % | **3,8 %** |
+| Hàn (60) | 3,3 % | 1,7 % | 1,7 % | **0 %** |
+| Việt (81) | 1,2 % | 1,2 % | 1,2 % | **0 %** |
+| Ấn (42) | 0 % | 0 % | 0 % | 2,4 % |
+| TTS phương Tây (501) | 11,0 % | 10,8 % | 7,8 % | **4,0 %** |
+
+Lưu ý: Whisper chỉ giữ clip đọc rõ, nên clip giọng châu Á nặng nhất đã bị loại. Vì vậy các số trên **dễ hơn thực tế**.
+
+**3.5.4 Qua mic thật** (`replay.py record`)
+* Cách làm: phát clip test qua loa PC, mic INMP441 thu lại, Pico đọc qua I2S. Thu xong thì chỉnh cho khớp thời gian với clip gốc.
+* Tập test gồm 309 clip wake và 300 clip không phải wake. Tất cả đều là giọng chưa thấy khi train.
+
+| Model | Bỏ sót qua mic | Báo nhầm qua mic | Bỏ sót (sạch) | Báo nhầm (sạch) |
+|---|---|---|---|---|
+| S cũ (firmware trước) | 12,9 % | 0,33 % | 10,7 % | 0,70 % |
+| S + giọng châu Á | 11,3 % | 0,67 % | 6,0 % | 1,26 % |
+| **TC-ResNet8 + giọng châu Á** | **6,1 %** | **0,67 %** | **2,2 %** | **0,84 %** |
+| S + train thêm dữ liệu thu qua loa | 7,4–9,1 % | 2,7–4,7 % | 7,5–8,5 % | 0,8–1,4 % |
+| TC + train thêm dữ liệu thu qua loa | 3,2–3,9 % | 3,3–4,3 % | 2,5–5,7 % | 0,7–1,1 % |
+
+**Không dùng dữ liệu thu qua loa để train:**
+* Đã thử 3 cách cân dữ liệu. Lần nào báo nhầm qua mic cũng tăng gấp 5–7 lần.
+* Clip sạch thì model cho 0%, nhưng bản thu qua loa của chính clip đó lại cho 100%. Tức là model học chất âm của cái loa, mà giọng người thật thì không có chất âm này.
+* Dữ liệu thu qua loa chỉ dùng làm **bộ test qua mic thật**.
+
+**3.5.5 Nghe liên tục** (`eval_stream.py`, luồng khoảng 60 phút gồm giọng chưa thấy, câu dễ nhầm và nhiễu)
+
+| Model, bước chạy, làm mượt, ngưỡng | Bỏ sót | False wake/giờ nói liên tục | Phòng yên tĩnh 30 phút | Trễ p50 / p90 |
+|---|---|---|---|---|
+| S cũ, 100 ms, 2, 95 % | 10,1 % | 17,8 | 6 | 77 / 208 ms |
+| S mới, 100 ms, 2, 95 % | 8,8 % | 13,7 | 0 | 59 / 187 ms |
+| TC mới, 100 ms, 3, 95 % | 13,9 % | 14,9 | 2 | 69 / 210 ms |
+| **TC mới, 60 ms, 3, 90 %** | **8,3 %** | 28,4 | 5 | **−22 / 112 ms** |
+| TC mới, 60 ms, 4, 90 % | 9,3 % | 19,1 | 3 | 38 / 172 ms |
+| TC mới, 60 ms, 4, 98 % | 13,4 % | 13,3 | 3 | 44 / 184 ms |
+| TC mới, 60 ms, 5, 98 % | 15,8 % | 8,7 | 3 | 101 / 227 ms |
+
+Trễ âm nghĩa là model đã nhận ra ngay khi nghe tới "Hey Ed…", trước lúc nói hết câu.
+* Muốn ít báo nhầm hơn thì tăng số điểm làm mượt, nhưng mỗi điểm thêm vào làm chậm khoảng 60 ms.
+* Vì độ trễ wake là ưu tiên số 1, mặc định là làm mượt 3.
+* Nếu trên rig bị wake nhầm nhiều: đặt `CONFIG_EAA_KWS_SMOOTH=4`, sẽ chậm thêm khoảng 60 ms ở p90.
+
+**3.5.6 Trên board thật** (firmware `benchpc`, phát qua loa, board tự nghe bằng pipeline thật gồm VAD, stride, làm mượt, ngưỡng)
+
+| | S cũ (100 ms, 95 %) | **TC-ResNet8 (60 ms, 90 %)** |
+|---|---|---|
+| "Hey Edgie", 60 clip test | 55/60 | **56/60** |
+| Câu dễ nhầm, 60 clip | 4/60 | **3/60** |
+| Phòng trống 15 phút (nhiễu -36 dBFS) | 4 lần báo nhầm | **0** |
+| Thời gian 1 lần inference | 62 ms | **17,9 ms** (`kws bench`: trùng từng bit 14/14) |
+| CPU khi có tiếng nói / im lặng | 62 % / 2,7 % | **32 % / 2,4 %** |
+| RAM firmware | 261 KB | 360–368 KB / 520 KB (model 80 KB copy vào SRAM) |
+
+**Chốt:** **TC-ResNet8 là model live mặc định** (`CONFIG_EAA_KWS_MODEL_TCRES8`): chạy mỗi 60 ms, làm mượt 3, ngưỡng 90%.
+* Wake nhanh hơn: p90 112 ms, so với 187 ms của S.
+* CPU còn một nửa.
+* Trên board đúng nhiều hơn, báo nhầm ít hơn.
+* Đổi lại: khi nghe người nói liên tục, false wake/giờ cao hơn S.
+* DS-CNN-S vẫn có sẵn: `CONFIG_EAA_KWS_MODEL_S=y`.
 
 ### 3.3 Dữ liệu
 | Tập | wake | không phải wake |

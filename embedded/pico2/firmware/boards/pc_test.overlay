@@ -7,7 +7,7 @@
  *    is switched off in this build. (A third CDC ACM port was tried: with the legacy
  *    Zephyr USB stack on the RP2350 its OUT endpoint never accepted host data.)
  *  - E-stop and photoelectric inputs are inverted so that unwired pins (pulled up)
- *    read "E-stop closed" and "beam clear". Shorting GP11 to GND therefore means
+ *    read "E-stop closed" and "beam clear". Shorting GP14 to GND therefore means
  *    "E-stop pressed" in this build only. NEVER use this build on the rig.
  */
 
@@ -18,7 +18,7 @@
 	};
 
 	zephyr,user {
-		estop-gpios = <&gpio0 11 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
-		pe-gpios = <&gpio0 10 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		estop-gpios = <&gpio0 14 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		pe-gpios = <&gpio0 13 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
 	};
 };

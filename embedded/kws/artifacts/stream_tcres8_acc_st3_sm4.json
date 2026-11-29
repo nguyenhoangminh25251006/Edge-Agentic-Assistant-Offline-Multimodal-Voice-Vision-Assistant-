@@ -1,0 +1,56 @@
+{
+ "arch": "tcres8",
+ "stride": 3,
+ "smooth": 4,
+ "mixed_stream_minutes": 103.6,
+ "n_wake": 627,
+ "sweep": [
+  {
+   "thr": 90,
+   "detected": 569,
+   "frr": 0.0925,
+   "false_wakes": 33,
+   "fa_per_hour": 19.12,
+   "latency_ms_p50": 38.0,
+   "latency_ms_p90": 172.0,
+   "latency_ms_max": 621.0
+  },
+  {
+   "thr": 95,
+   "detected": 556,
+   "frr": 0.1132,
+   "false_wakes": 31,
+   "fa_per_hour": 17.96,
+   "latency_ms_p50": 41.0,
+   "latency_ms_p90": 175.0,
+   "latency_ms_max": 621.0
+  },
+  {
+   "thr": 97,
+   "detected": 548,
+   "frr": 0.126,
+   "false_wakes": 25,
+   "fa_per_hour": 14.49,
+   "latency_ms_p50": 41.0,
+   "latency_ms_p90": 178.0,
+   "latency_ms_max": 621.0
+  },
+  {
+   "thr": 98,
+   "detected": 543,
+   "frr": 0.134,
+   "false_wakes": 23,
+   "fa_per_hour": 13.33,
+   "latency_ms_p50": 44.0,
+   "latency_ms_p90": 184.0,
+   "latency_ms_max": 621.0
+  }
+ ],
+ "quiet_room": {
+  "minutes": 28.8,
+  "model_runs": 14649,
+  "vad_skipped": 14182,
+  "run_fraction": 0.508,
+  "false_wakes": 3
+ }
+}

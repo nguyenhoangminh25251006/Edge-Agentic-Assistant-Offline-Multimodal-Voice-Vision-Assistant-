@@ -244,15 +244,16 @@ Model ABn (Qwen2.5-0.5B fine-tune, gọi tool kiểu `<tool_call>`, ~9–10 s/l�
 | GND | pin 3 | Pi GND (header pin 6) | **bắt buộc chung mass** |
 | GP2 (PWM1A) | pin 4 | BTS7960 **RPWM** | |
 | GP3 (PWM1B) | pin 5 | BTS7960 **LPWM** | luôn 0 |
-| GP4 | pin 6 | BTS7960 **R_EN + L_EN** (nối chung) | **10 kΩ kéo xuống GND** → tắt khi Pico reset |
+| GP4 | pin 6 | BTS7960 **R_EN** | **10 kΩ kéo xuống GND** → tắt khi Pico reset |
+| GP5 | pin 7 | BTS7960 **L_EN** | 10 kΩ kéo xuống GND; firmware bật/tắt cùng lúc với GP4 |
 | GP6 / GP7 | pin 9 / 10 | encoder A / B | chỉ khi có encoder |
 | GP8 (I2C0 SDA) | pin 11 | SDA của INA226 và MLX90614 | 4.7 kΩ kéo lên **3V3** |
 | GP9 (I2C0 SCL) | pin 12 | SCL của INA226 và MLX90614 | 4.7 kΩ kéo lên 3V3 |
-| GP10 | pin 14 | E18-D80NK dây đen (OUT) qua diode | xem 9.4 |
-| GP11 | pin 15 | tiếp điểm NC phụ của E-stop → GND | mở = E-stop |
-| GP12 | pin 16 | INMP441 **SCK** | |
-| GP13 | pin 17 | INMP441 **WS** | |
-| GP14 | pin 19 | INMP441 **SD** | |
+| GP10 | pin 14 | INMP441 **SCK** | |
+| GP11 | pin 15 | INMP441 **WS** | phải là chân ngay sau SCK (PIO side-set) |
+| GP12 | pin 16 | INMP441 **SD** | |
+| GP13 | pin 17 | E18-D80NK dây đen (OUT) qua diode | chưa lắp ở giai đoạn này |
+| GP14 | pin 19 | tiếp điểm NC phụ của E-stop → GND | mở = E-stop; **bắt buộc có** (hoặc jumper) để motor chạy |
 | GP15 | pin 20 | LED "đang nghe" (+ 1 kΩ) → GND | |
 | GP16 | pin 21 | nút push-to-talk → GND | |
 | 3V3 OUT | pin 36 | VDD INA226, MLX90614, INMP441, pull-up | |
@@ -267,7 +268,7 @@ pin 8  GPIO14 TXD ──────────────────► GP1 
 pin 10 GPIO15 RXD ◄────────────────── GP0  (UART0 TX)
 pin 6  GND        ─────────────────── GND
 USB-A             ═══ cáp micro-USB ═ USB  (nguồn + /dev/ttyACM0 console + /dev/ttyACM1 audio)
-Pico GP11 ── jumper ── GND            (giả lập E-stop "đóng" khi chưa có nút)
+Pico GP14 ── jumper ── GND            (giả lập E-stop "đóng" khi chưa có nút)
 ```
 Cả hai đều 3.3 V → không cần chuyển mức. Không nối 5 V của Pi vào Pico khi đã cắm USB.
 
@@ -286,10 +287,13 @@ Cả hai đều 3.3 V → không cần chuyển mức. Không nối 5 V của Pi
 **(c) BTS7960 (IBT-2)**
 ```
 IBT-2   RPWM ◄── GP2        R_EN ◄──┬── GP4
-        LPWM ◄── GP3        L_EN ◄──┘   └── 10 kΩ ── GND
+        LPWM ◄── GP3                └── 10 kΩ ── GND
+                            L_EN ◄──┬── GP5
+                                    └── 10 kΩ ── GND
         R_IS, L_IS  (bỏ trống; dòng đo bằng INA226)
         VCC ◄── 3V3              GND ── GND chung
 ```
+GP4 và GP5 luôn được firmware bật/tắt cùng nhau (một nửa cầu không quay được motor); nối chung R_EN+L_EN vào GP4 cũng chạy, khi đó bỏ GP5.
 Cấp **VCC logic của IBT-2 bằng 3V3**: module có IC đệm 74HC244; nếu nuôi 5 V thì IC này cần mức cao ≥ 3.5 V, tín hiệu 3.3 V của Pico sẽ không chắc chắn. Nuôi 3V3 thì đệm ra 3.3 V, vẫn đủ ngưỡng của BTS7960.
 
 **(d) I2C: INA226 + MLX90614**
@@ -305,23 +309,23 @@ MLX90614 giới hạn 100 kHz → overlay đã đặt `I2C_BITRATE_STANDARD`. �
 ```
 E18 nâu  (VCC) ◄── 5 V
 E18 xanh (GND) ─── GND
-E18 đen  (OUT) ──|◄── GP10        (diode 1N4148: vạch/cathode về phía E18)
-                       GP10 dùng pull-up nội lên 3V3
+E18 đen  (OUT) ──|◄── GP13        (diode 1N4148: vạch/cathode về phía E18)
+                       GP13 dùng pull-up nội lên 3V3
 ```
-Diode giúp E18 kéo GP10 xuống khi có vật, nhưng không bao giờ đẩy 5 V vào chân Pico (nhiều bản E18 có điện trở kéo lên 5 V bên trong). Có vật / beam bị chắn = mức thấp.
+Diode giúp E18 kéo GP13 xuống khi có vật, nhưng không bao giờ đẩy 5 V vào chân Pico (nhiều bản E18 có điện trở kéo lên 5 V bên trong). Có vật / beam bị chắn = mức thấp.
 
 **(f) E-stop**
 ```
 Nút E-stop (2 tiếp điểm NC):  NC#1 nối tiếp mạch nguồn motor / cuộn contactor (cắt phần cứng, Category 0)
-                              NC#2: một đầu → GP11, đầu kia → GND
-Bình thường NC#2 đóng → GP11 = 0 (OK).  Nhấn E-stop → mở → pull-up kéo GP11 = 1 → MCU báo HARDWARE_ESTOP.
+                              NC#2: một đầu → GP14, đầu kia → GND
+Bình thường NC#2 đóng → GP14 = 0 (OK).  Nhấn E-stop → mở → pull-up kéo GP14 = 1 → MCU báo HARDWARE_ESTOP.
 ```
 Firmware **không** thay thế mạch cắt phần cứng; nó chỉ báo cáo và cắt PWM thêm một lớp.
 
 **(g) Mic INMP441**
 ```
 INMP441 VDD ◄── 3V3   GND ── GND   L/R ── GND (kênh trái)
-        SCK ◄── GP12  WS ◄── GP13   SD ──► GP14
+        SCK ◄── GP10  WS ◄── GP11   SD ──► GP12
 ```
 
 **(h) LED và nút test**
@@ -348,6 +352,7 @@ LED on-board GP25: nháy chậm = OK, nháy nhanh = SAFE_STOP
   cd embedded\pico2\firmware
   .\build.ps1          # full   -> release\eaa_mcu_pico2_full.uf2   (có INA226 + MLX90614)
   .\build.ps1 bench    # bench  -> release\eaa_mcu_pico2_bench.uf2  (chưa có sensor)
+  .\build.ps1 benchpc  # benchpc -> release\eaa_mcu_pico2_benchpc.uf2 (PC đóng vai Pi qua USB, E-stop đúng chiều: dùng được với motor)
   .\build.ps1 pctest   # pctest -> release\eaa_mcu_pico2_pctest.uf2 (test trên PC, KHÔNG dùng trên rig)
   .\build.ps1 unoq     # UNO Q  -> release\eaa_mcu_unoq.bin        (STM32U585, chưa chạy thật)
   .\build.ps1 test     # unit test trên PC
@@ -356,13 +361,13 @@ LED on-board GP25: nháy chậm = OK, nháy nhanh = SAFE_STOP
 ### 10.2 Nạp vào Pico 2
 - Lần đầu: giữ nút **BOOTSEL**, cắm USB → hiện ổ `RP2350` → kéo file `.uf2` vào.
 - Từ lần sau **không cần bấm nút**: gõ `eaa bootsel` trong console → Pico tự vào bootloader (~2 s) → kéo file mới vào. Lệnh này tắt watchdog trước; nếu không, watchdog reset chip ra khỏi bootloader (lỗi đã gặp trên phần cứng và đã sửa).
-- LED GP25 nháy chậm = OK; nháy nhanh = SAFE_STOP (với bản bench/full thường là GP11 chưa nối GND).
+- LED GP25 nháy chậm = OK; nháy nhanh = SAFE_STOP (với bản bench/benchpc/full thường là GP14 chưa nối GND).
 
 ### 10.3 Cổng USB của Pico
 | Bản | CDC 0 | CDC 1 |
 |---|---|---|
 | full / bench | console + shell (máy này: COM7) | audio lệnh (COM6) |
-| pctest | console + shell | **B-03 bridge** (thay cho UART0), audio tắt |
+| benchpc / pctest | console + shell | **B-03 bridge** (thay cho UART0), audio tắt |
 
 Ghi chú: thử dùng cổng CDC thứ 3 cho bridge thì máy tính **không gửi được dữ liệu xuống** (OUT endpoint không nhận) với USB stack cũ của Zephyr trên RP2350, nên bản pctest dùng CDC 1.
 
@@ -397,7 +402,7 @@ pipeline = OrchestratorPipeline(settings, transport=PipeTransport(reader, writer
 | T2 (M2) | Link + safety tự động | `hil_test.py` | 30/30 | ✅ qua USB (pctest); ⏳ chạy lại qua UART thật với Pi |
 | T3 (M2) | Link soak 10 phút | `link_test.py --soak 600` | ≈ 20 Hz, 0 frame lỗi | ⏳ (qua USB đã thấy 20.00 Hz, 0 lỗi) |
 | T4 (M2) | Rút dây TX của Pi | rút GP1 khi đang chạy | SAFE_STOP + HEARTBEAT_TIMEOUT; cắm lại → HELLO lại | ⏳ cần dây |
-| T5 (M3) | E-stop | gỡ jumper GP11 khi chạy | HARDWARE_ESTOP, PWM = 0 ngay; nối lại → ESTOP_RELEASED; `clear` → STOPPED | ⏳ (logic ✅ host test; đọc chân ✅: GP11 hở → "OPEN") |
+| T5 (M3) | E-stop | gỡ jumper GP14 khi chạy | HARDWARE_ESTOP, PWM = 0 ngay; nối lại → ESTOP_RELEASED; `clear` → STOPPED | ⏳ (logic ✅ host test; đọc chân ✅: GP14 hở → "OPEN") |
 | T6 (M3) | PWM không tải | `run 100`, đo GP2 | 20 kHz, duty ≈ 28%; EN = 1 | ⏳ cần đồng hồ/scope |
 | T7 (M3) | Sensor | bản full, `eaa status` | dòng/nhiệt hợp lý; rút sensor → SENSOR_LOSS | ⏳ chưa có hàng |
 | T8 (M4) | Fault injection vật lý | chắn beam > 3 s, nung MLX, quá tải motor | đúng event + reason | ⏳ (logic ✅ host test) |
@@ -476,8 +481,8 @@ Lỗi port phát hiện khi build: lệnh shell `wake`/`vstop` gọi module voic
 | EN | GP4 | D8 | PB4 |
 | Encoder A/B | GP6/GP7 | A2/A3 | PA6/PA7 |
 | I2C SDA/SCL | GP8/GP9 | SDA/SCL | PB11/PB10 (I2C2, 100 kHz) |
-| Cảm biến quang | GP10 | D2 | PB3 |
-| E-stop | GP11 | D7 | PB2 |
+| Cảm biến quang | GP13 | D2 | PB3 |
+| E-stop | GP14 | D7 | PB2 |
 | LED nghe / PTT | GP15 / GP16 | D9 / D10 | PB8 / PB9 |
 | LED heartbeat | GP25 | LED3 xanh | PH11 |
 
