@@ -44,14 +44,14 @@ int motor_init(void)
 		LOG_ERR("motor PWM/EN not ready");
 		return -ENODEV;
 	}
-	int rc = gpio_pin_configure_dt(&en, GPIO_OUTPUT_INACTIVE);
+	int rc = gpio_pin_configure_dt(&en, GPIO_OUTPUT_INACTIVE | GPIO_INPUT);
 
 	if (en2.port != NULL) {
 		if (!gpio_is_ready_dt(&en2)) {
 			LOG_ERR("motor EN2 not ready");
 			return -ENODEV;
 		}
-		rc |= gpio_pin_configure_dt(&en2, GPIO_OUTPUT_INACTIVE);
+		rc |= gpio_pin_configure_dt(&en2, GPIO_OUTPUT_INACTIVE | GPIO_INPUT);
 	}
 
 	rc |= pwm_set_dt(&rpwm, CONFIG_EAA_PWM_PERIOD_NS, 0);
@@ -106,6 +106,8 @@ void motor_kill(uint32_t detect_cyc)
 	k_spin_unlock(&lock, key);
 }
 
+/* Pad readback: EN pins are configured OUTPUT | INPUT so the input buffer stays
+ * on (RP2 output-only pins read 0); on the UNO Q the input register reflects the pad. */
 int motor_en_levels(int *r_en, int *l_en)
 {
 	*r_en = gpio_pin_get_raw(en.port, en.pin);
