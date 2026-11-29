@@ -154,7 +154,7 @@ Thread / ưu tiên (Zephyr: số nhỏ = ưu tiên cao):
 
 Nguyên tắc:
 - **Safety không phụ thuộc bridge**: mất link → watchdog tự SAFE_STOP. Bridge chỉ đọc state, gửi lệnh qua message queue vào safety FSM; safety FSM là nơi duy nhất được ghi `motor_enable`.
-- Pico **tự validate lại** mọi lệnh (state cho phép, setpoint trong [50, 500] mm/s, TTL chưa hết, `cmd_id` trùng → DUPLICATE). Không tin Arbiter phía Pi.
+- Pico **tự validate lại** mọi lệnh (state cho phép, setpoint trong [12, 60] mm/s (tốc độ thật, xem Kconfig), TTL chưa hết, `cmd_id` trùng → DUPLICATE). Không tin Arbiter phía Pi.
 - SAFE_STOP là **latched**: chỉ thoát bằng CLEAR_FAULT khi nguyên nhân đã hết (E-stop đã nhả, dòng/nhiệt bình thường).
 - Hardware watchdog RP2350 (~500 ms) feed từ `safety` thread — nếu firmware treo, chip reset, EN driver có pull-down ngoài nên motor tắt.
 - ⚠️ Cần kiểm: Zephyr cho `rpi_pico2` hiện chạy **1 core** (core 1 chưa dùng được dễ dàng). Ý "core 1 cho link" trong CH-235 có thể chưa khả thi → dùng thread priority thay thế, ghi lại trong report.

@@ -63,26 +63,34 @@ config EAA_PWM_PERIOD_NS
 
 config EAA_MIN_SPEED_MMS
 	int "Minimum accepted setpoint (mm/s)"
-	default 50
+	default 12
+	help
+	  Real belt speed (TG-05 24 V gear motor, 40 cm belt). Below ~PWM 250
+	  the belt does not break away from rest.
 
 config EAA_MAX_SPEED_MMS
 	int "Maximum accepted setpoint (mm/s)"
-	default 500
+	default 60
+	help
+	  (EAA_MAX_PWM_PM - offset) / gain: 60 mm/s at PWM 950.
 
 config EAA_RAMP_MMS_PER_S
 	int "Setpoint ramp (mm/s per second)"
-	default 250
+	default 50
 
 config EAA_OPENLOOP_PWM_OFFSET_PM
 	int "Open-loop feed-forward: PWM offset (per mille)"
-	default 100
+	default 94
 
 config EAA_OPENLOOP_PWM_GAIN_X100
 	int "Open-loop feed-forward: PWM per mille per mm/s, x100"
-	default 180
+	default 1427
 	help
-	  pwm_pm = offset + gain/100 * setpoint_mms. Calibrate on the belt
-	  (measure mm/s at several duty values) until the encoder is fitted.
+	  pwm_pm = offset + gain/100 * setpoint_mms. Calibrated with the camera
+	  (tape marker, belt loop 785 mm, 3 loops per point):
+	  PWM 280 -> 12.6, 370 -> 19.4, 640 -> 39.0, 1000 -> 63.1 mm/s,
+	  fit residual <= 11 per mille. Re-calibrate if the motor supply or
+	  the belt changes; the encoder replaces this later.
 
 config EAA_MAX_PWM_PM
 	int "PWM ceiling (per mille)"

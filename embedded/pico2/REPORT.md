@@ -95,7 +95,7 @@ Hành vi MCU:
 | Lệnh chuyển động trước khi có HELLO | REJECTED `NOT_SYNCED` |
 | `cmd_id` trùng (8 lệnh gần nhất) | `DUPLICATE`, giữ nguyên lý do cũ, **không** thực hiện lại |
 | `ttl_ms = 0` | REJECTED `EXPIRED` |
-| setpoint > 500 / < 50 mm/s | `LIMIT_EXCEEDED` / `BAD_PARAM` |
+| setpoint > 60 / < 12 mm/s | `LIMIT_EXCEEDED` / `BAD_PARAM` |
 | STOP | luôn chấp nhận, dừng có ramp (controlled stop) |
 | HALT | luôn chấp nhận, cắt ngay, chốt lỗi `MPU_HALT_REQUEST` |
 | Event | gửi lại mỗi 100 ms tới khi có EVENT_ACK, tối đa 20 lần; mỗi lần gửi lại có `seq` frame mới, **`event_seq` giữ nguyên** |
@@ -133,7 +133,7 @@ CLEAR_FAULT chỉ thành công khi **nguyên nhân đã hết** (E-stop đóng, 
 ## 6. Điều khiển motor
 
 - BTS7960: RPWM = PWM 20 kHz (ngoài vùng nghe), LPWM giữ 0 (băng chạy 1 chiều), R_EN + L_EN chung 1 chân.
-- Ramp setpoint 250 mm/s² (Kconfig) để không giật băng và giảm xung dòng.
+- Ramp setpoint 50 mm/s² (Kconfig; tốc độ thật của băng, đã hiệu chỉnh bằng camera: PWM = 94 + 14.27 × mm/s) để không giật băng và giảm xung dòng.
 - **Open-loop (mặc định, vì CH-107 chưa có encoder):** `pwm‰ = 100 + 1.8 × mm/s`. Hai hệ số này **phải hiệu chuẩn**: chạy vài mức PWM, đo tốc độ băng thật bằng thước + đồng hồ, sửa `CONFIG_EAA_OPENLOOP_PWM_OFFSET_PM` và `..._GAIN_X100`. `speed_mms` trong telemetry lúc này là **ước lượng** — ghi rõ trong báo cáo.
 - **Encoder không thuộc phase này** (CH-107). Code closed-loop cũ vẫn để tắt (`CONFIG_EAA_ENCODER=n`), không dùng để biện minh cho tần số vòng.
 - Thread tự đo **jitter chu kỳ** và **thời gian thực thi** → `eaa status`; đây là số liệu cho NFR-01 (≤ 1 ms).

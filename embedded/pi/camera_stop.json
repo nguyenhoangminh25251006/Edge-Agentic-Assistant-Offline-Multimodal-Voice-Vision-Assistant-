@@ -1,7 +1,5 @@
 {
  "target_y": 27,
- "lead_px": {
-  "100": 26
- },
+ "lead_px": {},
  "px_per_mm": 7.7
 }

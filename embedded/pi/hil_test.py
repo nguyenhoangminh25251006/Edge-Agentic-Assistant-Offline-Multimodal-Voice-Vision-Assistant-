@@ -103,28 +103,28 @@ def main() -> int:
     check("state STOPPED after sync", state(lk) == 1, b03.STATES.get(state(lk), "?"))
 
     # 2. Command validation -------------------------------------------------------
-    r = send_cmd(lk, b03.SET_SPEED, b03.p_set_speed, 500, 600)
-    check("SET_SPEED 600 mm/s rejected LIMIT_EXCEEDED", r is not None and r[:2] == (REJ, 0x0C), str(r))
-    r = send_cmd(lk, b03.RUN, b03.p_run, 500, 0, 20)
-    check("RUN 20 mm/s rejected BAD_PARAM", r is not None and r[:2] == (REJ, 0x08), str(r))
-    r = send_cmd(lk, b03.RUN, b03.p_run, 0, 0, 150)
+    r = send_cmd(lk, b03.SET_SPEED, b03.p_set_speed, 500, 100)
+    check("SET_SPEED 100 mm/s rejected LIMIT_EXCEEDED", r is not None and r[:2] == (REJ, 0x0C), str(r))
+    r = send_cmd(lk, b03.RUN, b03.p_run, 500, 0, 5)
+    check("RUN 5 mm/s rejected BAD_PARAM", r is not None and r[:2] == (REJ, 0x08), str(r))
+    r = send_cmd(lk, b03.RUN, b03.p_run, 0, 0, 40)
     check("RUN with ttl 0 rejected EXPIRED", r is not None and r[:2] == (REJ, 0x09), str(r))
     lk.send(0x7E, b"")  # unknown type: the MCU ignores it (no cmd_id to answer)
 
     # 3. RUN, ramp, duplicate -----------------------------------------------------
     cid = lk.next_id()
     t_run = time.monotonic()
-    r = send_cmd(lk, b03.RUN, b03.p_run, 500, 0, 150, cmd_id=cid)
+    r = send_cmd(lk, b03.RUN, b03.p_run, 500, 0, 40, cmd_id=cid)
     ack_ms = (time.monotonic() - t_run) * 1000
-    check("RUN 150 mm/s accepted", r is not None and r[0] == ACC and r[2] == 2, f"{r}, ack in {ack_ms:.0f} ms")
-    r2 = send_cmd(lk, b03.RUN, b03.p_run, 500, 0, 150, cmd_id=cid)
+    check("RUN 40 mm/s accepted", r is not None and r[0] == ACC and r[2] == 2, f"{r}, ack in {ack_ms:.0f} ms")
+    r2 = send_cmd(lk, b03.RUN, b03.p_run, 500, 0, 40, cmd_id=cid)
     check("same cmd_id again -> DUPLICATE", r2 is not None and r2[0] == DUP, str(r2))
-    ramp_ok = wait(lambda: lk.telem.get("speed_mms") == 150, 2.0)
-    check("ramp reaches 150 mm/s", ramp_ok, f"after {(time.monotonic() - t_run):.2f} s (250 mm/s^2 -> ~0.6 s)")
+    ramp_ok = wait(lambda: lk.telem.get("speed_mms") == 40, 2.0)
+    check("ramp reaches 40 mm/s", ramp_ok, f"after {(time.monotonic() - t_run):.2f} s (50 mm/s^2 -> ~0.8 s)")
     time.sleep(0.2)
     st_line = con.cmd("eaa status")
     m = re.search(r"pwm (\d+)/1000", st_line)
-    check("open-loop PWM = 100 + 1.8*150 = 370", bool(m) and int(m.group(1)) == 370, m.group(0) if m else st_line[-200:])
+    check("open-loop PWM = 94 + 14.27*40 = 664", bool(m) and int(m.group(1)) == 664, m.group(0) if m else st_line[-200:])
     check("MOTOR_ENABLED flag set", bool(lk.telem.get("flags", 0) & 0x10), f"flags=0x{lk.telem.get('flags', 0):02x}")
 
     # 4. Heartbeat watchdog (MPU frozen) ----------------------------------------
@@ -142,7 +142,7 @@ def main() -> int:
     check("state SAFE_STOP, speed 0, fault latched", state(lk) == 3 and lk.telem.get("speed_mms") == 0
           and bool(lk.telem.get("flags", 0) & 0x08), lk.latest)
     time.sleep(1.6)  # heartbeats resume
-    r = send_cmd(lk, b03.RUN, b03.p_run, 500, 0, 150)
+    r = send_cmd(lk, b03.RUN, b03.p_run, 500, 0, 40)
     check("RUN refused while latched (FAULT_LATCHED)", r is not None and r[:2] == (REJ, 0x0E), str(r))
     t_ev = time.monotonic()
     r = send_cmd(lk, b03.CLEAR_FAULT, b03.p_cmd, 500)
@@ -150,7 +150,7 @@ def main() -> int:
     check("FAULT_CLEARED event", wait(lambda: events_since(lk, t_ev, 0x09), 1.0))
 
     # 5. HALT + event retransmission until EVENT_ACK -----------------------------
-    send_cmd(lk, b03.RUN, b03.p_run, 500, 0, 120)
+    send_cmd(lk, b03.RUN, b03.p_run, 500, 0, 30)
     lk.auto_ack = False
     t_ev = time.monotonic()
     r = send_cmd(lk, b03.HALT, b03.p_cmd, 500)
@@ -210,8 +210,8 @@ def main() -> int:
         time.sleep(5.2)
     check("VOICE_ACTIVE cleared after the window", wait(lambda: not lk.telem.get("flags", 0) & 0x40, 1.0))
 
-    send_cmd(lk, b03.RUN, b03.p_run, 500, 0, 200)
-    wait(lambda: lk.telem.get("speed_mms") == 200, 2.0)
+    send_cmd(lk, b03.RUN, b03.p_run, 500, 0, 40)
+    wait(lambda: lk.telem.get("speed_mms") == 40, 2.0)
     t_ev = time.monotonic()
     con.cmd("eaa vstop", 0.2)
     ok = wait(lambda: events_since(lk, t_ev, 1, b03.VOICE_EVENT), 1.0)
@@ -221,11 +221,11 @@ def main() -> int:
           f"stopped in {(time.monotonic() - t_ev):.2f} s")
 
     # 8. Control loop jitter under load (link + telemetry + mic ISR + running belt) --
-    send_cmd(lk, b03.RUN, b03.p_run, 500, 0, 300)
+    send_cmd(lk, b03.RUN, b03.p_run, 500, 0, 50)
     con.cmd("eaa jreset", 0.3)
     t_end = time.monotonic() + a.jitter_seconds
     while time.monotonic() < t_end:  # keep the shell and link busy too
-        send_cmd(lk, b03.SET_SPEED, b03.p_set_speed, 500, 150 if int(time.monotonic()) % 2 else 300)
+        send_cmd(lk, b03.SET_SPEED, b03.p_set_speed, 500, 30 if int(time.monotonic()) % 2 else 50)
         time.sleep(0.25)
     st_line = con.cmd("eaa status")
     m = re.search(r"control loops (\d+), jitter max (\d+) us, exec max (\d+) us", st_line)

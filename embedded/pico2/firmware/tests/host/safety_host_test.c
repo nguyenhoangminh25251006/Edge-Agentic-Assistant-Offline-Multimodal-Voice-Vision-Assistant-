@@ -89,20 +89,20 @@ int main(void)
 	CHECK(st() == B03_ST_STOPPED);
 
 	/* 1. No HELLO yet -> NOT_SYNCED */
-	CHECK(cmd(B03_MT_RUN, 200, 500, &r) == B03_ACK_REJECTED && r == B03_R_NOT_SYNCED);
+	CHECK(cmd(B03_MT_RUN, 40, 500, &r) == B03_ACK_REJECTED && r == B03_R_NOT_SYNCED);
 
 	/* 2. HELLO, RUN accepted, duplicate cmd_id */
 	safety_on_hello();
-	struct b03_cmd run_cmd = { .type = B03_MT_RUN, .cmd_id = 777, .ttl_ms = 500, .setpoint_mms = 200 };
+	struct b03_cmd run_cmd = { .type = B03_MT_RUN, .cmd_id = 777, .ttl_ms = 500, .setpoint_mms = 40 };
 	CHECK(safety_handle_cmd(&run_cmd, &r) == B03_ACK_ACCEPTED && st() == B03_ST_RUNNING);
 	CHECK(flags() & B03_FLAG_MOTOR_ENABLED);
 	CHECK(safety_handle_cmd(&run_cmd, &r) == B03_ACK_DUPLICATE);
 
 	/* 3. Parameter checks */
-	CHECK(cmd(B03_MT_SET_SPEED, 600, 500, &r) == B03_ACK_REJECTED && r == B03_R_LIMIT_EXCEEDED);
-	CHECK(cmd(B03_MT_SET_SPEED, 10, 500, &r) == B03_ACK_REJECTED && r == B03_R_BAD_PARAM);
-	CHECK(cmd(B03_MT_SET_SPEED, 300, 0, &r) == B03_ACK_REJECTED && r == B03_R_EXPIRED);
-	CHECK(cmd(B03_MT_SET_SPEED, 300, 500, &r) == B03_ACK_ACCEPTED);
+	CHECK(cmd(B03_MT_SET_SPEED, 100, 500, &r) == B03_ACK_REJECTED && r == B03_R_LIMIT_EXCEEDED);
+	CHECK(cmd(B03_MT_SET_SPEED, 5, 500, &r) == B03_ACK_REJECTED && r == B03_R_BAD_PARAM);
+	CHECK(cmd(B03_MT_SET_SPEED, 50, 0, &r) == B03_ACK_REJECTED && r == B03_R_EXPIRED);
+	CHECK(cmd(B03_MT_SET_SPEED, 50, 500, &r) == B03_ACK_ACCEPTED);
 	CHECK(cmd(0x7E, 0, 500, &r) == B03_ACK_REJECTED && r == B03_R_UNKNOWN_CMD);
 
 	/* 4. Heartbeat lost while running -> SAFE_STOP + HEARTBEAT_TIMEOUT */
@@ -114,7 +114,7 @@ int main(void)
 	CHECK(has_event(B03_EV_HEARTBEAT_TIMEOUT, B03_R_HEARTBEAT_TIMEOUT));
 	CHECK(!(flags() & B03_FLAG_HB_VALID) && (flags() & B03_FLAG_FAULT_LATCHED));
 	/* RUN refused while latched, CLEAR refused while heartbeat is still missing */
-	CHECK(cmd(B03_MT_RUN, 200, 500, &r) == B03_ACK_REJECTED);
+	CHECK(cmd(B03_MT_RUN, 40, 500, &r) == B03_ACK_REJECTED);
 	CHECK(cmd(B03_MT_CLEAR_FAULT, 0, 500, &r) == B03_ACK_REJECTED && r == B03_R_HEARTBEAT_TIMEOUT);
 	/* STOP is always accepted */
 	CHECK(cmd(B03_MT_STOP, 0, 500, &r) == B03_ACK_ACCEPTED && st() == B03_ST_SAFE_STOP);
@@ -127,10 +127,10 @@ int main(void)
 	/* 5. Heartbeat lost while STOPPED: flag only, no trip */
 	tick(400);
 	CHECK(st() == B03_ST_STOPPED && !(flags() & B03_FLAG_HB_VALID));
-	CHECK(cmd(B03_MT_RUN, 200, 500, &r) == B03_ACK_REJECTED && r == B03_R_HEARTBEAT_TIMEOUT);
+	CHECK(cmd(B03_MT_RUN, 40, 500, &r) == B03_ACK_REJECTED && r == B03_R_HEARTBEAT_TIMEOUT);
 
 	/* 6. E-stop: trip, release event, stays latched until CLEAR */
-	reset_to_running(200);
+	reset_to_running(40);
 	fake.estop_open = true;
 	tick_hb(10);
 	CHECK(st() == B03_ST_SAFE_STOP && has_event(B03_EV_HARDWARE_ESTOP, B03_R_ESTOP_ACTIVE));
@@ -139,11 +139,11 @@ int main(void)
 	fake.estop_open = false;
 	tick_hb(10);
 	CHECK(has_event(B03_EV_ESTOP_RELEASED, B03_R_OK) && st() == B03_ST_SAFE_STOP);
-	CHECK(cmd(B03_MT_RUN, 200, 500, &r) == B03_ACK_REJECTED && r == B03_R_FAULT_LATCHED);
+	CHECK(cmd(B03_MT_RUN, 40, 500, &r) == B03_ACK_REJECTED && r == B03_R_FAULT_LATCHED);
 	CHECK(cmd(B03_MT_CLEAR_FAULT, 0, 500, &r) == B03_ACK_ACCEPTED && st() == B03_ST_STOPPED);
 
 	/* 7. Overcurrent: start-up spike filtered, sustained overload trips */
-	reset_to_running(200);
+	reset_to_running(40);
 	fake.current_ma = 3000;
 	tick_hb(40);
 	CHECK(st() == B03_ST_RUNNING);
@@ -155,13 +155,13 @@ int main(void)
 	CHECK(cmd(B03_MT_CLEAR_FAULT, 0, 500, &r) == B03_ACK_REJECTED && r == B03_R_MOTOR_OVERCURRENT);
 
 	/* 8. Overtemperature */
-	reset_to_running(200);
+	reset_to_running(40);
 	fake.temp_c10 = 815;
 	tick_hb(10);
 	CHECK(st() == B03_ST_SAFE_STOP && has_event(B03_EV_OVERTEMP, B03_R_MOTOR_OVERTEMP));
 
 	/* 9. Jam: beam blocked for 3 s while running (short blocks are products passing) */
-	reset_to_running(200);
+	reset_to_running(40);
 	fake.pe_blocked = true;
 	tick_hb(1000);
 	fake.pe_blocked = false;
@@ -173,7 +173,7 @@ int main(void)
 	fake.pe_blocked = false;
 
 	/* 10. Sensor loss while running */
-	reset_to_running(200);
+	reset_to_running(40);
 	fake.current_ok = false;
 	tick_hb(10);
 	CHECK(st() == B03_ST_SAFE_STOP && has_event(B03_EV_SENSOR_LOSS, B03_R_SENSOR_LOSS));
@@ -181,7 +181,7 @@ int main(void)
 	healthy();
 
 	/* 11. HALT from the MPU: immediate, latched */
-	reset_to_running(200);
+	reset_to_running(40);
 	CHECK(cmd(B03_MT_HALT, 0, 500, &r) == B03_ACK_ACCEPTED && st() == B03_ST_SAFE_STOP);
 	struct eaa_status s;
 	safety_get_status(&s);
@@ -192,7 +192,7 @@ int main(void)
 	CHECK(!run && hard);
 
 	/* 12. Spoken "stop": controlled stop by the MCU, no MPU involved */
-	reset_to_running(250);
+	reset_to_running(50);
 	safety_set_voice_active(true);
 	CHECK(flags() & B03_FLAG_VOICE_ACTIVE);
 	safety_voice_stop();

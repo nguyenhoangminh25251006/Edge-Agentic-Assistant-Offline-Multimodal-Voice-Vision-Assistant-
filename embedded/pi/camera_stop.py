@@ -9,7 +9,7 @@ lead for the next one.
     # 1. put the object where the camera view is best, then save that as the target
     python camera_stop.py --link COM6 --calibrate
     # 2. put the object at the motor end, run (repeat; the lead adapts after each run)
-    python camera_stop.py --link COM6 --speed 100
+    python camera_stop.py --link COM6 --speed 13
 
 Detection: anything that is not the green belt (largest non-green blob). The belt moves
 towards -y in the image (object enters at the bottom), so the leading edge is the top of the
@@ -68,7 +68,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--link", required=True, help="B-03 port (benchpc firmware: the second Pico USB port)")
     ap.add_argument("--camera", type=int, default=0)
-    ap.add_argument("--speed", type=int, default=100, help="mm/s setpoint (open loop: the real belt is slower)")
+    ap.add_argument("--speed", type=int, default=13, help="mm/s setpoint (real belt speed since the PWM calibration)")
     ap.add_argument("--calibrate", action="store_true", help="save the object's current position as the target")
     ap.add_argument("--max-s", type=float, default=20.0, help="safety: stop after this long whatever happens")
     ap.add_argument("--save", default="", help="write the final frame here")
@@ -86,7 +86,7 @@ def main() -> int:
         print(f"target leading edge y = {d['y0']} px saved to {CFG.name}")
         return 0
 
-    lead = cfg["lead_px"].get(str(a.speed), 30)  # 30 px measured at 100 mm/s
+    lead = cfg["lead_px"].get(str(a.speed), 26)  # 26 px measured at ~13 mm/s
     trigger = cfg["target_y"] + lead
     lk = Link(a.link, show_telem=False)
     lk.verbose = False
