@@ -6,6 +6,7 @@ import pytest
 from starlette.websockets import WebSocketDisconnect
 
 from tests.conftest import PASSWORD
+from app.diagnostics_simulator import ACTIVE_PROFILE
 
 
 def test_websocket_requires_login(make_client) -> None:
@@ -48,10 +49,11 @@ def test_diagnostics_websocket_requires_login(make_client) -> None:
 def test_diagnostics_websocket_streams_configured_device_only(logged_in) -> None:
     with logged_in.websocket_connect("/ws/telemetry") as websocket:
         first = websocket.receive_json()
-        assert first["profile"] == "UNO_Q_TARGET"
+        assert first["profile"] == ACTIVE_PROFILE
         assert len(first["containers"]) == 5
 
         websocket.send_json({"profile": "PI_3B_BASELINE"})
         second = websocket.receive_json()
-        assert second["profile"] == "UNO_Q_TARGET"
-        assert second["host_mpu"]["ram_total_gb"] == 2.0
+        assert second["profile"] == ACTIVE_PROFILE
+        expected_ram_total = 2.0 if ACTIVE_PROFILE == "UNO_Q_TARGET" else 1.0
+        assert second["host_mpu"]["ram_total_gb"] == expected_ram_total

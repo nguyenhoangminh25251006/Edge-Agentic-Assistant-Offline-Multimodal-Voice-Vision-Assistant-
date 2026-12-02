@@ -11,8 +11,10 @@ def test_simulator_frame_matches_dashboard_contract() -> None:
     simulator = DiagnosticsSimulator()
     frame = simulator.latest
 
-    assert frame["profile"] == ACTIVE_PROFILE == "UNO_Q_TARGET"
+    assert frame["profile"] == ACTIVE_PROFILE
     assert len(frame["containers"]) == 5
+    expected_ram_total = 2.0 if ACTIVE_PROFILE == "UNO_Q_TARGET" else 1.0
+    assert frame["host_mpu"]["ram_total_gb"] == expected_ram_total
     assert frame["host_mpu"]["ram_percent"] == round(
         frame["host_mpu"]["ram_used_gb"] / frame["host_mpu"]["ram_total_gb"] * 100, 1
     )

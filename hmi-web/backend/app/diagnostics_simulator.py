@@ -13,7 +13,7 @@ from typing import Any, Literal
 SimulationProfile = Literal["UNO_Q_TARGET", "PI_3B_BASELINE"]
 
 # Change this constant in code to run the alternate benchmark profile.
-ACTIVE_PROFILE: SimulationProfile = "UNO_Q_TARGET"
+ACTIVE_PROFILE: SimulationProfile = "PI_3B_BASELINE"
 TICK_SECONDS = 0.05
 BUFFER_CAPACITY = 4096
 
