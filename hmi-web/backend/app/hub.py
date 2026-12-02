@@ -11,6 +11,8 @@ import asyncio
 import contextlib
 import json
 import logging
+import time
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 from fastapi import WebSocket
@@ -49,23 +51,54 @@ class WebSocketHub:
     def client_count(self) -> int:
         return len(self._clients)
 
-    async def serve(self, socket: WebSocket, initial: WsMessage) -> None:
-        """Accept *socket*, send *initial*, then stream broadcasts until disconnect."""
+    async def serve(
+        self,
+        socket: WebSocket,
+        initial: WsMessage,
+        *,
+        guard: Callable[[], Awaitable[bool]] | None = None,
+    ) -> None:
+        """Accept *socket*, send *initial*, then stream broadcasts until disconnect.
+
+        When *guard* is supplied it is re-checked at most every 30 seconds (and
+        on keepalive traffic); a false result closes the socket with code 4401.
+        This bounds how long an expired/revoked session can keep receiving live
+        data over an already-open WebSocket.
+        """
         await socket.accept()
         client = _Client(socket, self._queue_size)
         client.offer(_encode(initial))
         self._clients.add(client)
         client.task = asyncio.create_task(self._sender(client), name="hmi-ws-sender")
         LOGGER.info("WebSocket client connected (%d active)", len(self._clients))
+        recv_task = asyncio.create_task(socket.receive_text())
+        last_guard = time.monotonic()
         try:
             while True:
-                # Client -> server traffic is limited to keepalive pings.
-                text = await socket.receive_text()
-                if text == "ping":
-                    client.offer(json.dumps({"type": "pong", "data": None}))
+                done, _ = await asyncio.wait({recv_task}, timeout=30.0)
+                if done:
+                    # Client -> server traffic is limited to keepalive pings.
+                    text = recv_task.result()
+                    recv_task = asyncio.create_task(socket.receive_text())
+                    if text == "ping":
+                        client.offer(json.dumps({"type": "pong", "data": None}))
+                if guard is not None and time.monotonic() - last_guard >= 30.0:
+                    last_guard = time.monotonic()
+                    try:
+                        allowed = await guard()
+                    except Exception:
+                        LOGGER.exception("WebSocket auth guard failed; closing client")
+                        allowed = False
+                    if not allowed:
+                        with contextlib.suppress(Exception):
+                            await socket.close(code=4401)
+                        break
         except Exception:
             pass
         finally:
+            recv_task.cancel()
+            with contextlib.suppress(asyncio.CancelledError, Exception):
+                await recv_task
             self._clients.discard(client)
             if client.task is not None:
                 client.task.cancel()

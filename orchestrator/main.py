@@ -27,7 +27,7 @@ import yaml
 import zmq
 import zmq.asyncio
 
-from bridge.transport import ByteTransport, MockMcuTransport, UnixSocketTransport
+from bridge.transport import ByteTransport, MockMcuTransport, TcpSocketTransport, UnixSocketTransport
 from bridge.worker import McuBridgeWorker
 from config import OrchestratorSettings, Settings
 from constants.zmq_topics import (
@@ -268,6 +268,11 @@ class OrchestratorPipeline(FsmObserver):
         elif self._settings.transport_profile == "mock":
             mpu_tr, _ = MockMcuTransport.linked_pair()
             self._transport = mpu_tr
+        elif os.name == "nt":
+            self._transport = TcpSocketTransport(
+                self._settings.tcp_host,
+                self._settings.tcp_port,
+            )
         else:
             self._transport = UnixSocketTransport(self._settings.socket_path)
 
@@ -899,7 +904,9 @@ class ContinuousPipeline(FsmObserver):
             )
             self._router = EventRouter(
                 self,
-                endpoints=RouterEndpoints.default(self._ipc_dir),
+                endpoints=RouterEndpoints.default(
+                    None if os.name == "nt" else self._ipc_dir
+                ),
                 max_message_bytes=max_bytes,
             )
             await self._router.start()

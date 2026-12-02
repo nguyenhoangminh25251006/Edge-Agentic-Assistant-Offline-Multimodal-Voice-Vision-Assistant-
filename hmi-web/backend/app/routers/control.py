@@ -8,6 +8,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
+from ..auth_deps import UserDep
 from ..commands import CommandChannelUnavailable
 from ..deps import Services, get_services
 from ..schemas import CommandRequest, CommandResponse, HmiEvent, Severity
@@ -20,7 +21,9 @@ _REQUIRES_CONFIRMATION = {"start", "resume"}
 
 
 @router.post("/commands", response_model=CommandResponse)
-async def submit_command(body: CommandRequest, services: ServicesDep) -> CommandResponse:
+async def submit_command(
+    body: CommandRequest, services: ServicesDep, user: UserDep
+) -> CommandResponse:
     cfg = services.settings
     parameters: dict[str, int | float | str | bool] = {}
 
@@ -48,7 +51,9 @@ async def submit_command(body: CommandRequest, services: ServicesDep) -> Command
         parameters["request_id"] = body.request_id
 
     try:
-        command_id = await services.commands.send(body.action, parameters)
+        command_id = await services.commands.send(
+            body.action, parameters, operator=user.display_name
+        )
     except CommandChannelUnavailable as exc:
         services.state.set_connection(command_channel_ready=False)
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc

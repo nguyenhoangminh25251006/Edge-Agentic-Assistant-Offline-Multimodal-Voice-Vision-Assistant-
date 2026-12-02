@@ -393,3 +393,70 @@ class UnixSocketTransport:
                     f"Decoded frame too large: {len(decoded)} > {self._max_frame_bytes}"
                 )
             return decoded
+
+
+class TcpSocketTransport:
+    """Client transport using COBS-framed asyncio TCP streams."""
+
+    def __init__(
+        self,
+        host: str,
+        port: int,
+        *,
+        max_frame_bytes: int = 4096,
+        connect_retry_s: float = 0.25,
+    ) -> None:
+        self._host = host
+        self._port = port
+        self._max_frame_bytes = max_frame_bytes
+        self._connect_retry_s = connect_retry_s
+        self._transport: PipeTransport | None = None
+        self._closed = False
+
+    async def open(self) -> None:
+        """Connect to the TCP peer, retrying until it becomes available."""
+        self._closed = False
+        while not self._closed:
+            try:
+                reader, writer = await asyncio.open_connection(self._host, self._port)
+                self._transport = PipeTransport(
+                    reader, writer, max_frame_bytes=self._max_frame_bytes
+                )
+                await self._transport.open()
+                return
+            except OSError:
+                await asyncio.sleep(self._connect_retry_s)
+
+    async def close(self) -> None:
+        self._closed = True
+        if self._transport is not None:
+            await self._transport.close()
+            self._transport = None
+
+    async def send(self, data: bytes) -> None:
+        if self._closed:
+            raise RuntimeError("TcpSocketTransport is closed")
+        if self._transport is None:
+            await self.open()
+        assert self._transport is not None
+        await self._transport.send(data)
+
+    async def recv(self) -> bytes:
+        if self._closed:
+            raise RuntimeError("TcpSocketTransport is closed")
+        if self._transport is None:
+            await self.open()
+        assert self._transport is not None
+        while True:
+            try:
+                return await self._transport.recv()
+            except (
+                asyncio.IncompleteReadError,
+                ConnectionResetError,
+                BrokenPipeError,
+                OSError,
+            ):
+                await self._transport.close()
+                self._transport = None
+                await asyncio.sleep(self._connect_retry_s)
+                await self.open()

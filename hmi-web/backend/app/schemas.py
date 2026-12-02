@@ -441,6 +441,31 @@ class UpdateStatus(BaseModel):
     note: str = "No Update Available"
 
 
+class AuthUserInfo(BaseModel):
+    """Public identity of the signed-in operator; never contains credentials."""
+
+    username: str
+    display_name: str
+
+
+class LoginRequest(BaseModel):
+    username: str = Field(min_length=1, max_length=64)
+    password: str = Field(min_length=1, max_length=256)
+
+
+class LoginResponse(BaseModel):
+    user: AuthUserInfo
+
+
+class AuthContextInfo(BaseModel):
+    """Public bootstrap information for the login screen."""
+
+    station_id: str
+    station_name: str
+    auth_enabled: bool
+    accounts_configured: bool
+
+
 class SystemInfo(BaseModel):
     station: StationInfo
     stations: list[StationInfo]

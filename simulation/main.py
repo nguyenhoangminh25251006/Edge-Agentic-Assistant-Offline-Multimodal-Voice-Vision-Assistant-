@@ -32,6 +32,7 @@ if str(_REPO_ROOT) not in sys.path:
 
 from bridge.transport import PipeTransport
 from constants.zmq_topics import RouterEndpoints, default_ipc_dir
+from config import OrchestratorSettings
 from schemas.bridge import McuState
 from simulation.mcu_sim import SimulatedMcu
 
@@ -44,7 +45,15 @@ class SimulationDaemon:
     def __init__(self, ipc_dir: Path, *, cv_interval_s: float = 4.0) -> None:
         self._ipc_dir = ipc_dir
         self._socket_path = ipc_dir / "mcu.sock"
-        endpoints = RouterEndpoints.default(ipc_dir)
+        control_settings = OrchestratorSettings.from_env()
+        self._mcu_host = control_settings.tcp_host
+        self._mcu_port = control_settings.tcp_port
+        self._mcu_endpoint = (
+            f"tcp://{self._mcu_host}:{self._mcu_port}"
+            if os.name == "nt"
+            else str(self._socket_path)
+        )
+        endpoints = RouterEndpoints.default(None if os.name == "nt" else ipc_dir)
         self._cv_endpoint = endpoints.cv_sub
         self._sensor_endpoint = endpoints.sensor_sub
         self._cv_interval_s = cv_interval_s
@@ -60,7 +69,7 @@ class SimulationDaemon:
 
     async def start(self) -> None:
         self._ipc_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
-        if self._socket_path.exists():
+        if os.name != "nt" and self._socket_path.exists():
             self._socket_path.unlink()
 
         self._zmq_ctx = zmq.Context()
@@ -77,15 +86,22 @@ class SimulationDaemon:
         self._sensor_pub = sensor_pub
 
         self._running = True
-        self._server = await asyncio.start_unix_server(
-            self._handle_client,
-            path=str(self._socket_path),
-        )
+        if os.name == "nt":
+            self._server = await asyncio.start_server(
+                self._handle_client,
+                host=self._mcu_host,
+                port=self._mcu_port,
+            )
+        else:
+            self._server = await asyncio.start_unix_server(
+                self._handle_client,
+                path=str(self._socket_path),
+            )
         self._cv_task = asyncio.create_task(self._cv_loop(), name="sim-cv-loop")
         self._sensor_task = asyncio.create_task(self._sensor_loop(), name="sim-sensor-loop")
         LOGGER.info(
             "SimulationDaemon listening: mcu=%s cv=%s sensor=%s",
-            self._socket_path,
+            self._mcu_endpoint,
             self._cv_endpoint,
             self._sensor_endpoint,
         )
@@ -105,7 +121,7 @@ class SimulationDaemon:
             self._server.close()
             await self._server.wait_closed()
             self._server = None
-        if self._socket_path.exists():
+        if os.name != "nt" and self._socket_path.exists():
             try:
                 self._socket_path.unlink()
             except OSError:
@@ -124,7 +140,7 @@ class SimulationDaemon:
     async def _handle_client(
         self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter
     ) -> None:
-        LOGGER.info("Orchestrator connected to simulated MCU socket %s", self._socket_path)
+        LOGGER.info("Orchestrator connected to simulated MCU endpoint %s", self._mcu_endpoint)
         if self._active_mcu is not None:
             await self._active_mcu.stop()
 

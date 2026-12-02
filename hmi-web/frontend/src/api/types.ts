@@ -15,6 +15,58 @@ export type SensorStatus = "ok" | "clear" | "blocked" | "estimated" | "warn" | "
 export type InspectionVerdict = "PASS" | "FAIL" | "FAIL_REVIEW" | "BOARD_NOT_ALIGNED";
 export type SlotStatus = "present" | "missing" | "uncertain";
 export type ContainerStatus = "running" | "degraded" | "stopped" | "disabled";
+export type DiagnosticsProfile = "UNO_Q_TARGET" | "PI_3B_BASELINE";
+
+export interface DiagnosticsSimulationContainer {
+  name: string;
+  role: string;
+  status: "RUNNING";
+  cpu_percent: number;
+  ram_mb: number;
+  uptime: string;
+}
+
+export interface DiagnosticsSimulationPayload {
+  timestamp: string;
+  system_state: string;
+  profile: DiagnosticsProfile;
+  host_mpu: {
+    model: string;
+    cpu_percent: number;
+    ram_used_gb: number;
+    ram_total_gb: number;
+    ram_percent: number;
+    storage_used_gb: number;
+    storage_total_gb: number;
+    storage_percent: number;
+  };
+  containers: DiagnosticsSimulationContainer[];
+  ipc_bridge: {
+    status: string;
+    heartbeat_ms: number;
+    round_trip_ms: number;
+    round_trip_mean_ms: number;
+    round_trip_std_ms: number;
+    sla_max_ms: number;
+    frames_total: number;
+    crc_passes: number;
+    dropped: number;
+    outbound_buffer_bytes: number;
+    inbound_buffer_bytes: number;
+    buffer_capacity_bytes: number;
+    histogram: LatencyBin[];
+  };
+  mcu_hardware_io: {
+    di0_estop: { value: string; state: string };
+    di1_photoelectric: { value: string; state: string };
+    pwm0_motor: { value: string; state: string };
+    adc0_current: { value: string; state: string };
+    power_rails: Record<string, string>;
+    sample_rate_hz: number;
+    display_rate_hz: number;
+  };
+  simulation: { elapsed_seconds: number; tick_hz: number };
+}
 
 export interface StationInfo {
   id: string;
@@ -370,3 +422,19 @@ export type WsMessage =
   | { type: "settings"; data: HmiSettings; ts: number }
   | { type: "snapshot_ready"; data: { event_id: string }; ts: number }
   | { type: "pong"; data: null; ts?: number };
+
+export interface AuthUser {
+  username: string;
+  display_name: string;
+}
+
+export interface LoginResponse {
+  user: AuthUser;
+}
+
+export interface AuthContextInfo {
+  station_id: string;
+  station_name: string;
+  auth_enabled: boolean;
+  accounts_configured: boolean;
+}

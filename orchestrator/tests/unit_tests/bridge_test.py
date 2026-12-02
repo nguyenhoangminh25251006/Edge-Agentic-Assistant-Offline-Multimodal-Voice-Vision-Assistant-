@@ -17,7 +17,7 @@ if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
 from bridge import codec
-from bridge.transport import MockMcuTransport
+from bridge.transport import MockMcuTransport, TcpSocketTransport, cobs_decode, cobs_encode
 from bridge.worker import McuBridgeWorker
 from schemas.bridge import (
     LinkState,
@@ -265,6 +265,34 @@ async def test_command_execution() -> None:
     finally:
         await worker.stop()
         await mock.stop()
+
+
+@pytest.mark.asyncio
+async def test_tcp_socket_transport_cobs_roundtrip() -> None:
+    received: list[bytes] = []
+
+    async def handle_client(
+        reader: asyncio.StreamReader, writer: asyncio.StreamWriter
+    ) -> None:
+        frame = await reader.readuntil(b"\x00")
+        decoded = cobs_decode(frame[:-1])
+        assert decoded is not None
+        received.append(decoded)
+        writer.write(cobs_encode(b"reply") + b"\x00")
+        await writer.drain()
+
+    server = await asyncio.start_server(handle_client, "127.0.0.1", 0)
+    port = server.sockets[0].getsockname()[1]
+    transport = TcpSocketTransport("127.0.0.1", port)
+    try:
+        await transport.open()
+        await transport.send(b"request")
+        assert await transport.recv() == b"reply"
+        assert received == [b"request"]
+    finally:
+        await transport.close()
+        server.close()
+        await server.wait_closed()
 
 
 @pytest.mark.asyncio

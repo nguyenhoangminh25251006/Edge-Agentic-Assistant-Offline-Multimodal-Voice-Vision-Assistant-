@@ -70,6 +70,8 @@ class OrchestratorSettings:
     # Transport profile ("socket" | "pipe" | "mock")
     transport_profile: str = "socket"
     socket_path: str = str(default_ipc_dir() / "mcu.sock")
+    tcp_host: str = "127.0.0.1"
+    tcp_port: int = 5570
     uart_device: str = "/dev/ttyHS1"
     uart_baud: int = 115200
 
@@ -119,6 +121,10 @@ class OrchestratorSettings:
             kwargs["transport_profile"] = val
         if val := values.get(f"{prefix}SOCKET_PATH"):
             kwargs["socket_path"] = val
+        if val := values.get(f"{prefix}TCP_HOST"):
+            kwargs["tcp_host"] = val
+        if val := values.get(f"{prefix}TCP_PORT"):
+            kwargs["tcp_port"] = int(val)
         if val := values.get(f"{prefix}UART_DEVICE"):
             kwargs["uart_device"] = val
         if val := values.get(f"{prefix}UART_BAUD"):

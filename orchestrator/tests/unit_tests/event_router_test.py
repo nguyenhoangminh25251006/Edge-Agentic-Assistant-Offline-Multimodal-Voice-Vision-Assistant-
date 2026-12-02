@@ -5,6 +5,8 @@ from __future__ import annotations
 import asyncio
 import json
 import math
+import os
+import socket
 import sys
 import time
 from collections.abc import Callable
@@ -22,6 +24,7 @@ if _ORCH_DIR not in sys.path:
 from constants.zmq_topics import (
     TOPIC_SENSOR_SNAPSHOT,
     RouterEndpoints,
+    TTSEndpoints,
 )
 from event_router.event_router import EventRouter
 from schemas.events import (
@@ -106,6 +109,23 @@ async def _wait_until(
             return
         await asyncio.sleep(interval)
     raise AssertionError(message)
+
+
+def _router_test_endpoints(tmp_path: Path) -> RouterEndpoints:
+    if os.name != "nt":
+        return RouterEndpoints.default(tmp_path / "ipc")
+
+    def _free_tcp_endpoint() -> str:
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            return f"tcp://127.0.0.1:{sock.getsockname()[1]}"
+
+    return RouterEndpoints(
+        cv_sub=_free_tcp_endpoint(),
+        sensor_sub=_free_tcp_endpoint(),
+        stt_pull=_free_tcp_endpoint(),
+        ui_pull=_free_tcp_endpoint(),
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -332,7 +352,7 @@ async def test_sink_failure_is_isolated_and_prevents_emit() -> None:
 
 @pytest.mark.asyncio
 async def test_start_and_stop_are_idempotent(tmp_path: Path) -> None:
-    endpoints = RouterEndpoints.default(tmp_path / "ipc")
+    endpoints = _router_test_endpoints(tmp_path)
     router = EventRouter(_FakeSink(), endpoints=endpoints)
     await router.start()
     await router.start()
@@ -341,9 +361,24 @@ async def test_start_and_stop_are_idempotent(tmp_path: Path) -> None:
     assert router.stats().emitted == 0
 
 
+def test_windows_defaults_use_loopback_tcp(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("constants.zmq_topics.os.name", "nt")
+
+    assert RouterEndpoints.default() == RouterEndpoints(
+        cv_sub="tcp://127.0.0.1:5558",
+        sensor_sub="tcp://127.0.0.1:5559",
+        stt_pull="tcp://127.0.0.1:5555",
+        ui_pull="tcp://127.0.0.1:5561",
+    )
+    assert TTSEndpoints.default() == TTSEndpoints(
+        tts_pull="tcp://127.0.0.1:5556",
+        tts_status_pub="tcp://127.0.0.1:5557",
+    )
+
+
 @pytest.mark.asyncio
 async def test_router_can_restart_after_stop(tmp_path: Path) -> None:
-    endpoints = RouterEndpoints.default(tmp_path / "ipc")
+    endpoints = _router_test_endpoints(tmp_path)
     router = EventRouter(_FakeSink(), endpoints=endpoints)
     await router.start()
     await router.stop()
@@ -353,7 +388,7 @@ async def test_router_can_restart_after_stop(tmp_path: Path) -> None:
 
 @pytest.mark.asyncio
 async def test_zmq_ingress_for_all_protocols(tmp_path: Path) -> None:
-    endpoints = RouterEndpoints.default(tmp_path / "ipc")
+    endpoints = _router_test_endpoints(tmp_path)
     sink = _FakeSink()
     router = EventRouter(sink, endpoints=endpoints)
     await router.start()
@@ -409,7 +444,7 @@ async def test_zmq_ingress_for_all_protocols(tmp_path: Path) -> None:
 
 @pytest.mark.asyncio
 async def test_listener_survives_invalid_message(tmp_path: Path) -> None:
-    endpoints = RouterEndpoints.default(tmp_path / "ipc")
+    endpoints = _router_test_endpoints(tmp_path)
     sink = _FakeSink()
     router = EventRouter(sink, endpoints=endpoints)
     await router.start()
@@ -451,12 +486,12 @@ async def test_ipc_path_length_is_rejected(tmp_path: Path) -> None:
 
 @pytest.mark.asyncio
 async def test_second_router_requires_exclusive_lock(tmp_path: Path) -> None:
-    endpoints = RouterEndpoints.default(tmp_path / "ipc")
+    endpoints = _router_test_endpoints(tmp_path)
     first = EventRouter(_FakeSink(), endpoints=endpoints)
     second = EventRouter(_FakeSink(), endpoints=endpoints)
     await first.start()
     try:
-        with pytest.raises(RuntimeError, match="already running"):
+        with pytest.raises(RuntimeError, match="already running|Unable to bind router endpoint"):
             await second.start()
     finally:
         await second.stop()

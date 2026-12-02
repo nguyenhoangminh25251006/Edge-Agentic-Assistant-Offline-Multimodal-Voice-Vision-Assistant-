@@ -61,6 +61,13 @@ class RouterEndpoints:
 
     @classmethod
     def default(cls, ipc_dir: str | Path | None = None) -> RouterEndpoints:
+        if os.name == "nt" and ipc_dir is None:
+            return cls(
+                cv_sub="tcp://127.0.0.1:5558",
+                sensor_sub="tcp://127.0.0.1:5559",
+                stt_pull="tcp://127.0.0.1:5555",
+                ui_pull="tcp://127.0.0.1:5561",
+            )
         directory = Path(ipc_dir).expanduser() if ipc_dir is not None else default_ipc_dir()
         return cls(
             cv_sub=_endpoint(directory, "cv.pub"),
@@ -89,6 +96,11 @@ class TTSEndpoints:
 
     @classmethod
     def default(cls, ipc_dir: str | Path | None = None) -> TTSEndpoints:
+        if os.name == "nt":
+            return cls(
+                tts_pull="tcp://127.0.0.1:5556",
+                tts_status_pub="tcp://127.0.0.1:5557",
+            )
         directory = Path(ipc_dir).expanduser() if ipc_dir is not None else default_ipc_dir()
         return cls(
             tts_pull=_endpoint(directory, "tts.pull"),

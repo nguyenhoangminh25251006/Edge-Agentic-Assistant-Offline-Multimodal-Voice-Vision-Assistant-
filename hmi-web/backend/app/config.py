@@ -41,9 +41,24 @@ def _env_float(name: str, default: float) -> float:
     return float(value) if value not in (None, "") else default
 
 
+def _env_bool(name: str, default: bool) -> bool:
+    value = os.getenv(name)
+    if value in (None, ""):
+        return default
+    return value.strip().lower() in {"1", "true", "yes", "on"}
+
+
 def _env_path(name: str) -> Path | None:
     value = os.getenv(name)
     return Path(value).expanduser() if value not in (None, "") else None
+
+
+def _config_bool(value: Any, default: bool) -> bool:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        return value.strip().lower() in {"1", "true", "yes", "on"}
+    return default
 
 
 def default_ipc_dir() -> Path:
@@ -151,6 +166,14 @@ class Settings:
     sensors: tuple[tuple[str, str], ...]
     operator_name: str
 
+    # Operator authentication (stored in the shared edge_system.db by default)
+    auth_enabled: bool
+    auth_db_path: Path
+    password_iterations: int
+    session_ttl_s: int
+    cookie_secure: bool
+    session_cookie_name: str
+
     # Orchestrator integration
     hmi_sub_endpoint: str
     ui_push_endpoint: str
@@ -188,6 +211,7 @@ class Settings:
         ipc_cfg = raw.get("ipc") if isinstance(raw.get("ipc"), dict) else {}
         server_cfg = raw.get("server") if isinstance(raw.get("server"), dict) else {}
         app_cfg = raw.get("app") if isinstance(raw.get("app"), dict) else {}
+        auth_cfg = raw.get("auth") if isinstance(raw.get("auth"), dict) else {}
 
         cors_raw = _env_str("EAA_HMI_CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
         station_id = _env_str("EAA_STATION_ID", str(station_cfg.get("id") or "CVY001"))
@@ -213,6 +237,19 @@ class Settings:
         else:
             default_db = None
 
+        resolved_db_path = _env_path("EAA_DB_PATH") or default_db
+        auth_db_raw = auth_cfg.get("db_path")
+        auth_db_path = (
+            _env_path("EAA_HMI_AUTH_DB")
+            or (Path(auth_db_raw).expanduser() if isinstance(auth_db_raw, str) and auth_db_raw else None)
+            or resolved_db_path
+            or _DEFAULT_ORCHESTRATOR_DB
+        )
+        auth_enabled = _env_bool(
+            "EAA_HMI_AUTH_ENABLED",
+            _config_bool(auth_cfg.get("enabled"), True),
+        )
+
         return cls(
             station_id=station_id,
             station_name=station_name,
@@ -220,6 +257,20 @@ class Settings:
             stations=stations,
             sensors=sensors,
             operator_name=_env_str("EAA_OPERATOR_NAME", str(raw.get("operator") or "Operator")),
+            auth_enabled=auth_enabled,
+            auth_db_path=auth_db_path,
+            password_iterations=_env_int(
+                "EAA_HMI_PBKDF2_ITERATIONS", int(auth_cfg.get("pbkdf2_iterations") or 600_000)
+            ),
+            session_ttl_s=_env_int(
+                "EAA_HMI_SESSION_TTL_S", int(auth_cfg.get("session_ttl_s") or 86_400)
+            ),
+            cookie_secure=_env_bool(
+                "EAA_HMI_COOKIE_SECURE", _config_bool(auth_cfg.get("cookie_secure"), False)
+            ),
+            session_cookie_name=_env_str(
+                "EAA_HMI_SESSION_COOKIE", str(auth_cfg.get("session_cookie") or "eaa_hmi_session")
+            ),
             hmi_sub_endpoint=_endpoint(
                 "EAA_HMI_SUB_ENDPOINT",
                 "hmi.pub",
@@ -230,7 +281,7 @@ class Settings:
                 "ui.pull",
                 str(ipc_cfg.get("ui_push_endpoint") or "tcp://127.0.0.1:5561"),
             ),
-            db_path=_env_path("EAA_DB_PATH") or default_db,
+            db_path=resolved_db_path,
             stale_after_s=_env_float("EAA_HMI_STALE_AFTER_S", float(ipc_cfg.get("stale_after_s") or 3.0)),
             speed_min_mms=_env_int("EAA_SPEED_MIN_MMS", int(speed_cfg.get("min_mms") or 50)),
             speed_max_mms=_env_int("EAA_SPEED_MAX_MMS", int(speed_cfg.get("max_mms") or 250)),
