@@ -17,3 +17,6 @@ suggestion/
 context (not absolute truth)/
 architecture/
 report/
+node_modules/
+.venv-wsl/
+.pip-tmp/
