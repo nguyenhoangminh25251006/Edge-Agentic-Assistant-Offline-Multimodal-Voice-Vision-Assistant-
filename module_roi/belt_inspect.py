@@ -1,10 +1,9 @@
-"""Belt + shield check: run the belt, judge every board that passes, STOP the belt when a board has no shield.
+"""Belt + shield check. The belt runs; when a board's module reaches the middle of the view the belt STOPs, the
+standing board is judged on 15 sharp frames (shield on / off, shield_check.py), then PASS -> the belt runs on to the
+next board, FAIL -> the belt stays stopped with the bad board under the camera. --max-s limits the total belt running
+time (the belt only runs forward). Replay mode (--frames) judges a recorded run without stopping.
 
-While the whole module is in view, each frame votes shield on / off (shield_check.py). After 15 votes (about 0.5 s)
-the board gets its verdict from the majority. FAIL -> STOP over the B-03 link, so the bad board stops under the camera.
-The next board is judged once the module has left the view (no whole module for 10 frames). --max-s stops the belt whatever happens (the belt only runs forward).
-
-    python belt_inspect.py --onnx best_416.onnx --pi-dir <embedded branch>/embedded/pi --link COM6 --max-s 12
+    python belt_inspect.py --onnx best_416.onnx --pi-dir <embedded branch>/embedded/pi --link COM6
     python belt_inspect.py --onnx best_416.onnx --frames ../data/real/belt_run3_light     # replay, no belt
 """
 import argparse
@@ -91,27 +90,65 @@ def live(a):
         lk.running = False
         sys.exit(f"RUN refused: {r}")
     t0 = time.monotonic()
+    run_s, run_since = 0.0, t0  # belt running time, for the safety limit
     out = Path(a.save_dir) if a.save_dir else None
     if out:
         out.mkdir(parents=True, exist_ok=True)
     n = 0
-    try:
-        while time.monotonic() - t0 < a.max_s:
+    state = "run"  # run -> settle -> judge -> (PASS) leave -> run   |   (FAIL) hold
+    t_state, votes, gone = t0, [], 0
+
+    def frame():
+        nonlocal n
+        while True:
             ok, img = cap.read()
-            if not ok:
-                continue
-            if out:
-                cv2.imwrite(str(out / f"f_{n:04d}_{time.monotonic() - t0:06.2f}.jpg"), img)
-                n += 1
-            _, _, v = ins.update(img)
-            if v:
-                print(f"{time.monotonic() - t0:5.1f} s  board -> {v}")
-                if v == "FAIL":
-                    print("STOP: shield missing", cmd(lk, b03.STOP, b03.p_stop, 500))
-                    return
-        print("time limit, STOP", cmd(lk, b03.STOP, b03.p_stop, 500))
+            if ok:
+                break
+        if out:
+            cv2.imwrite(str(out / f"f_{n:04d}_{time.monotonic() - t0:06.2f}.jpg"), img)
+            n += 1
+        return img
+
+    try:
+        while True:
+            now = time.monotonic()
+            if state in ("run", "leave") and run_s + now - run_since > a.max_s:
+                print(f"{now - t0:5.1f} s  belt time limit, STOP", cmd(lk, b03.STOP, b03.p_stop, 500))
+                return
+            img = frame()
+            d = detect(ins.sess, img)
+            full = d is not None and whole(d, img.shape[1], img.shape[0])
+            if state == "run" and full and (d[1] + d[3]) / 2 <= a.stop_y:
+                # module centre has reached the stop line: STOP, the ramp carries it a few mm further
+                cmd(lk, b03.STOP, b03.p_stop, 500)
+                run_s += now - run_since
+                print(f"{now - t0:5.1f} s  board in view, STOP")
+                state, t_state = "settle", now
+            elif state == "settle" and now - t_state > a.settle_s:
+                state, votes = "judge", []
+            elif state == "judge":
+                if full:
+                    votes.append(judge(img, d, ins.on, ins.off))
+                if len(votes) == ins.n_votes or now - t_state > a.settle_s + 3:
+                    if not votes:
+                        print(f"{now - t0:5.1f} s  whole module not in view after the stop: cannot judge, belt held")
+                        return
+                    verdict = "PASS" if sum(votes) > len(votes) / 2 else "FAIL"
+                    print(f"{now - t0:5.1f} s  {verdict} ({sum(votes)} of {len(votes)} frames shield on)")
+                    if verdict == "FAIL":
+                        print("shield missing: belt held, board under the camera")
+                        return
+                    r = cmd(lk, b03.RUN, b03.p_run, 500, 0, a.speed)
+                    if not r or r[0] != 0:
+                        print("RUN refused:", r)
+                        return
+                    state, run_since, t_state, gone = "leave", time.monotonic(), time.monotonic(), 0
+            elif state == "leave":
+                gone = 0 if full else gone + 1
+                if gone >= 5:  # this board's module has left the view (two modules never fit in it at once)
+                    state = "run"
     finally:
-        if lk.telem.get("state") == 2:
+        if state in ("run", "leave"):
             cmd(lk, b03.STOP, b03.p_stop, 500)
         lk.running = False
         cap.release()
@@ -125,7 +162,10 @@ def main():
     ap.add_argument("--link", default="COM6")
     ap.add_argument("--camera", type=int, default=0)
     ap.add_argument("--speed", type=int, default=13, help="mm/s")
-    ap.add_argument("--max-s", type=float, default=25.0, help="safety: stop the belt after this long")
+    ap.add_argument("--max-s", type=float, default=25.0, help="safety: total belt running time")
+    ap.add_argument("--stop-y", type=float, default=266, help="STOP when the module centre reaches this image row "
+                    "(the belt moves towards -y; 240 = middle, +26 px for the stopping ramp at 13 mm/s)")
+    ap.add_argument("--settle-s", type=float, default=1.0, help="wait after STOP before judging")
     ap.add_argument("--save-dir", help="also save every frame here")
     a = ap.parse_args()
     replay(a) if a.frames else live(a)
