@@ -2,6 +2,8 @@
 
     python eval_real.py --onnx best.onnx --frames ../data/real/boardA_static --gt 235 240 363 382 --out ../runs/eval_A
     (--gt is optional: leave it out for frames where the box is not known, or for empty-belt frames use --empty)
+    python eval_real.py --onnx best.onnx --frames ../data/real/belt_run1 --gt-json belt_run1_gt.json --out ../runs/eval_belt
+    (--gt-json: {frame name: [x0, y0, x1, y1] or null}, for belt runs where the box moves or the shield is missing)
 """
 import argparse
 import json
@@ -50,6 +52,7 @@ def main():
     ap.add_argument("--frames", required=True)
     ap.add_argument("--gt", type=float, nargs=4)
     ap.add_argument("--empty", action="store_true", help="frames contain no board")
+    ap.add_argument("--gt-json", help="per-frame boxes, null = no shield in view")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     so = ort.SessionOptions()
@@ -58,7 +61,9 @@ def main():
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     files = sorted(Path(a.frames).glob("*.jpg"))
+    per = json.load(open(a.gt_json)) if a.gt_json else None
     found, ious, lat = 0, [], []
+    tp = fp = fn = tn = 0
     for k, p in enumerate(files):
         img = cv2.imread(str(p))
         t0 = time.perf_counter()
@@ -68,6 +73,16 @@ def main():
             found += 1
             if a.gt:
                 ious.append(iou(d[:4], a.gt))
+        if per is not None:
+            g = per[p.name]
+            if g is None:
+                fp, tn = fp + bool(d), tn + (not d)
+            elif d and iou(d[:4], g) >= 0.5:
+                tp += 1
+                ious.append(iou(d[:4], g))
+            else:
+                fn += 1
+                fp += bool(d)
         if k < 3:
             g = img.copy()
             if a.gt:
@@ -88,6 +103,8 @@ def main():
         "latency_ms_p95": float(np.percentile(lat, 95)),
         "empty_set": a.empty,
     }
+    if per is not None:
+        res.update(tp=tp, fn=fn, fp=fp, tn=tn, recall=tp / max(1, tp + fn))
     json.dump(res, open(out / "result.json", "w"), indent=1)
     print(json.dumps(res, indent=1))
 
