@@ -19,3 +19,5 @@ suggestion/
 context (not absolute truth)/
 architecture/
 report/
+.pip-tmp/
+.venv-wsl/
