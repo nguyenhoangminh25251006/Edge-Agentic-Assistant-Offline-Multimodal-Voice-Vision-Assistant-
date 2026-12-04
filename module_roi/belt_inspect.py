@@ -97,6 +97,7 @@ def live(a):
     n = 0
     state = "run"  # run -> settle -> judge -> (PASS) leave -> run   |   (FAIL) hold
     t_state, votes, gone = t0, [], 0
+    prev_cy = 1e9  # at start, a board already under the camera counts as coming from below
 
     def frame():
         nonlocal n
@@ -118,8 +119,14 @@ def live(a):
             img = frame()
             d = detect(ins.sess, img)
             full = d is not None and whole(d, img.shape[1], img.shape[0])
-            if state == "run" and full and (d[1] + d[3]) / 2 <= a.stop_y:
-                # module centre has reached the stop line: STOP, the ramp carries it a few mm further
+            cy = (d[1] + d[3]) / 2 if full else None
+            crossed = state == "run" and cy is not None and prev_cy is not None and cy <= a.stop_y < prev_cy
+            if state == "run" and cy is not None:
+                prev_cy = cy
+            if crossed:
+                # a new module (they come in at the bottom) has crossed the stop line: STOP, the ramp carries it a
+                # few mm further. Crossing, not just "above the line": a judged board that is lost for a few frames
+                # near the top edge and found again must not stop the belt a second time.
                 cmd(lk, b03.STOP, b03.p_stop, 500)
                 run_s += now - run_since
                 print(f"{now - t0:5.1f} s  board in view, STOP")
@@ -145,8 +152,8 @@ def live(a):
                     state, run_since, t_state, gone = "leave", time.monotonic(), time.monotonic(), 0
             elif state == "leave":
                 gone = 0 if full else gone + 1
-                if gone >= 5:  # this board's module has left the view (two modules never fit in it at once)
-                    state = "run"
+                if gone >= 5:  # this board's module is out of sight (two modules never fit in the view at once)
+                    state, prev_cy = "run", None
     finally:
         if state in ("run", "leave"):
             cmd(lk, b03.STOP, b03.p_stop, 500)
