@@ -30,13 +30,22 @@ def patch(img, box):
 
 
 def samples():
-    return [patch(cv2.imread(str(f)), b) for f, b in (SHIELD_ON, SHIELD_OFF)]
+    """Each sample in 4 rotations: a board can lie on the belt either way round (the shield print turns with it)."""
+    out = []
+    for f, b in (SHIELD_ON, SHIELD_OFF):
+        p = patch(cv2.imread(str(f)), b)
+        out.append([np.rot90(p, k) for k in range(4)])
+    return out
+
+
+def score(img, box, sample):
+    p = patch(img, box)
+    return max(float((p * r).mean()) for r in sample)
 
 
 def judge(img, box, on, off):
     """True = shield on. Only call it when the whole module is in view."""
-    p = patch(img, box)
-    return float((p * on).mean()) > float((p * off).mean())
+    return score(img, box, on) > score(img, box, off)
 
 
 def whole(box, w, h):

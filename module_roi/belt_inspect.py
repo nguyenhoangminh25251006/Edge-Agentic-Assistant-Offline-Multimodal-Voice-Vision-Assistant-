@@ -1,7 +1,7 @@
 """Belt + shield check. The belt runs; when a board's module reaches the middle of the view the belt STOPs, the
-standing board is judged on 15 sharp frames (shield on / off, shield_check.py), then PASS -> the belt runs on to the
-next board, FAIL -> the belt stays stopped with the bad board under the camera. --max-s limits the total belt running
-time (the belt only runs forward). Replay mode (--frames) judges a recorded run without stopping.
+standing board is judged on 15 sharp frames (shield on / off, shield_check.py), the verdict is printed and the belt
+runs on to the next board (continuous; --hold-on-fail keeps it stopped on FAIL instead). Ctrl+C stops the belt;
+--max-s limits the belt running time. Replay mode (--frames) judges a recorded run without stopping.
 
     python belt_inspect.py --onnx best_416.onnx --pi-dir <embedded branch>/embedded/pi --link COM6
     python belt_inspect.py --onnx best_416.onnx --frames ../data/real/belt_run3_light     # replay, no belt
@@ -112,7 +112,7 @@ def live(a):
     try:
         while True:
             now = time.monotonic()
-            if state in ("run", "leave") and run_s + now - run_since > a.max_s:
+            if a.max_s and state in ("run", "leave") and run_s + now - run_since > a.max_s:
                 print(f"{now - t0:5.1f} s  belt time limit, STOP", cmd(lk, b03.STOP, b03.p_stop, 500))
                 return
             img = frame()
@@ -135,7 +135,7 @@ def live(a):
                         return
                     verdict = "PASS" if sum(votes) > len(votes) / 2 else "FAIL"
                     print(f"{now - t0:5.1f} s  {verdict} ({sum(votes)} of {len(votes)} frames shield on)")
-                    if verdict == "FAIL":
+                    if verdict == "FAIL" and a.hold_on_fail:
                         print("shield missing: belt held, board under the camera")
                         return
                     r = cmd(lk, b03.RUN, b03.p_run, 500, 0, a.speed)
@@ -162,7 +162,8 @@ def main():
     ap.add_argument("--link", default="COM6")
     ap.add_argument("--camera", type=int, default=0)
     ap.add_argument("--speed", type=int, default=13, help="mm/s")
-    ap.add_argument("--max-s", type=float, default=25.0, help="safety: total belt running time")
+    ap.add_argument("--max-s", type=float, default=0, help="stop after this much belt running time (0 = run until Ctrl+C)")
+    ap.add_argument("--hold-on-fail", action="store_true", help="keep the belt stopped on FAIL (default: log it and run on)")
     ap.add_argument("--stop-y", type=float, default=266, help="STOP when the module centre reaches this image row "
                     "(the belt moves towards -y; 240 = middle, +26 px for the stopping ramp at 13 mm/s)")
     ap.add_argument("--settle-s", type=float, default=1.0, help="wait after STOP before judging")
