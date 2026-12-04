@@ -58,7 +58,7 @@ def jitter_bg(bg):
 
 def place(bg, patch, pmask, corners):
     ang = random.choice([0, 90, 180, 270]) + random.uniform(-20, 20)
-    scale = random.uniform(0.75, 1.5)  # the camera will be lowered later (about x1.4)
+    scale = random.uniform(0.9, 1.1)  # the camera is fixed: only small size changes (board tilt, belt height)
     h, w = patch.shape[:2]
     M = cv2.getRotationMatrix2D((w / 2, h / 2), ang, scale)
     cos, sin = abs(M[0, 0]), abs(M[0, 1])

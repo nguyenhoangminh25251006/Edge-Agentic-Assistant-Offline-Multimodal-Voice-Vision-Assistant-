@@ -25,9 +25,8 @@ def letterbox(img, size=640):
     return out, r, left, top
 
 
-def footprint_ok(box, img_w, img_h, min_side=90):
-    """The camera is fixed, so the module footprint is about 130 x 140 px (8.2 px/mm); 90 px leaves room for the
-    0.75x scale. A box cut by the frame edge keeps the side along that edge (the belt moves along y). This drops
+def footprint_ok(box, img_w, img_h, min_side=115):
+    """The camera is fixed, so the module footprint is always about 128-142 px across (8.2 px/mm). A box cut by the frame edge keeps the side along that edge (the belt moves along y). This drops
     boxes on the USB-UART chip of a board whose module is still out of view (v4 belt run, 4 Dec)."""
     x0, y0, x1, y1 = box
     tb, lr = y0 < 3 or y1 > img_h - 3, x0 < 3 or x1 > img_w - 3
@@ -40,7 +39,7 @@ def footprint_ok(box, img_w, img_h, min_side=90):
     return min(x1 - x0, y1 - y0) >= min_side
 
 
-def detect(sess, img, conf=0.5, min_side=90):
+def detect(sess, img, conf=0.5, min_side=115):
     size = sess.get_inputs()[0].shape[2]  # 640, or smaller if exported with a smaller imgsz
     x, r, left, top = letterbox(img, size if isinstance(size, int) else 640)
     t = x[:, :, ::-1].transpose(2, 0, 1)[None].astype(np.float32) / 255
@@ -70,7 +69,7 @@ def main():
     ap.add_argument("--gt", type=float, nargs=4)
     ap.add_argument("--empty", action="store_true", help="frames contain no board")
     ap.add_argument("--gt-json", help="per-frame boxes, null = no module in view")
-    ap.add_argument("--min-side", type=int, default=90, help="footprint size check in px, 0 = off")
+    ap.add_argument("--min-side", type=int, default=115, help="footprint size check in px, 0 = off")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     so = ort.SessionOptions()

@@ -6,10 +6,11 @@ the anchor for the board ROI: the module is soldered at a fixed place, so the ot
 
 | File | What it does |
 | --- | --- |
-| `make_synth.py` | Builds a YOLO dataset from one real webcam frame per board: cuts the board out, pastes it on the real belt background at random position, rotation (0/90/180/270 ± 20°) and scale (0.75-1.5), with light (down to a dark room), blur, noise and shadow jitter. 10% empty-belt frames. |
+| `make_synth.py` | Builds a YOLO dataset from one real webcam frame per board: cuts the board out, pastes it on the real belt background at random position, rotation (0/90/180/270 ± 20°) and scale (0.9-1.1, the camera is fixed), with light (down to a dark room), blur, noise and shadow jitter. 10% empty-belt frames. |
 | `train.py` | Trains YOLO11 nano (one class `esp32_module`) on the GPU and exports ONNX. |
 | `eval_real.py` | Runs the ONNX model on real frames (ONNX Runtime, one CPU thread): detection rate, IoU against a known box or per-frame boxes (`--gt-json`), latency. |
 | `belt_record.py` | Runs the belt for a fixed time over the B-03 link and saves every webcam frame (real test runs). |
+| `shield_check.py` | PASS / FAIL: is the metal shield on? Compares the module box with a shield-on and a shield-off sample, majority over the frames of one board pass. No training. |
 | `live.py` | Live webcam view with the detected box; `s` saves raw frames for more real data. |
 
 Camera: the USB "HD camera" over the belt, 640 x 480, opened with Media Foundation (`CAP_MSMF`, 30 fps; see CH-91).
@@ -25,6 +26,22 @@ python live.py --onnx best_416.onnx
 ```
 
 Environment used: Python 3.12, PyTorch 2.14.1+cu126 (works on the GTX 1060, sm_61), Ultralytics, ONNX Runtime.
+
+## Shield check: PASS / FAIL (4 Dec 2026)
+
+The module box is cut out, turned to grey, resized to 64 x 64 and normalised, and compared (normalised
+cross-correlation) with the shield-on sample (board A) and the shield-off sample (board B, desoldered). Only frames
+with the whole module in view count; the board's verdict is the majority of its frames.
+
+| Board pass | Light | Frames judged | Frames "shield on" | Verdict |
+| --- | --- | --- | --- | --- |
+| Board A (shield on), run 1 | off | 88 | 72 | PASS (right) |
+| Board B (shield off), run 2 | off | 76 | 0 | FAIL (right) |
+| Board B (shield off), run 3 | on | 80 | 0 | FAIL (right) |
+| Board A (shield on), run 3 | on | 81 | 81 | PASS (right) |
+
+Per frame, the only misses are board A in the dark (16 of 88), where the shield glares white. Only two boards and the
+samples come from the same two boards, so this shows the method works on this rig, not that it generalises.
 
 ## Results v4 on the moving belt (4 Dec 2026)
 
