@@ -11,6 +11,7 @@ the anchor for the board ROI: the module is soldered at a fixed place, so the ot
 | `eval_real.py` | Runs the ONNX model on real frames (ONNX Runtime, one CPU thread): detection rate, IoU against a known box or per-frame boxes (`--gt-json`), latency. |
 | `belt_record.py` | Runs the belt for a fixed time over the B-03 link and saves every webcam frame (real test runs). |
 | `shield_check.py` | PASS / FAIL: is the metal shield on? Compares the module box with a shield-on and a shield-off sample, majority over the frames of one board pass. No training. |
+| `belt_inspect.py` | Runs the belt and judges each board (15 frames with the whole module in view); FAIL stops the belt with the bad board under the camera. `--frames` replays a recorded run. |
 | `live.py` | Live webcam view with the detected box; `s` saves raw frames for more real data. |
 
 Camera: the USB "HD camera" over the belt, 640 x 480, opened with Media Foundation (`CAP_MSMF`, 30 fps; see CH-91).
