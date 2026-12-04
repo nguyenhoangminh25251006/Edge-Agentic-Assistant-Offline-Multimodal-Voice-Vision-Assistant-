@@ -25,8 +25,9 @@ Environment used: Python 3.12, PyTorch 2.14.1+cu126 (works on the GTX 1060, sm_6
 
 ## Results v1 (4 Dec 2026)
 
-Model: `best_416.onnx` (not in git: `models/` is gitignored; on the lab laptop at `D:unsmodule_v1weights`, rebuild with `train.py`) (YOLO11n, trained at 640 on 1500 synthetic images for 60 epochs on the
-GTX 1060, about 55 min; run at 416). Synthetic validation: mAP50 1.00, mAP50-95 0.999.
+Model: `best_416.onnx`, YOLO11n trained at 640 on 1500 synthetic images for 60 epochs on the GTX 1060 (about
+55 min), run at 416. Not in git because `models/` is gitignored; on the lab laptop it is at
+`D:/cv/runs/module_v1/weights/best_416.onnx`, and `train.py` rebuilds it. Synthetic validation: mAP50 1.00, mAP50-95 0.999.
 
 | Test set (real webcam frames unless noted) | Frames | Found | Mean IoU | p95 latency, 1 CPU thread |
 | --- | --- | --- | --- | --- |
