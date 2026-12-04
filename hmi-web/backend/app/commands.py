@@ -52,7 +52,13 @@ class CommandPublisher:
             self._socket.close(linger=0)
             self._socket = None
 
-    async def send(self, action: str, parameters: dict[str, Any] | None = None) -> str:
+    async def send(
+        self,
+        action: str,
+        parameters: dict[str, Any] | None = None,
+        *,
+        operator: str | None = None,
+    ) -> str:
         """Send a ``UICommandWire`` message; returns the generated command id."""
         if self._socket is None:
             raise CommandChannelUnavailable("Command channel is not started")
@@ -65,7 +71,7 @@ class CommandPublisher:
                 "command_id": command_id,
                 "origin": "hmi",
                 "station_id": self._settings.station_id,
-                "operator": self._settings.operator_name,
+                "operator": operator or self._settings.operator_name,
                 "issued_at": time.time(),
             }
         )

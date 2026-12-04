@@ -85,17 +85,26 @@ class ExplainConfig(BaseModel):
     snippet_chars: int = 200
 
 
+class V2kdConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    sys_prompt_file: str = "sys_v2kd.txt"
+    chat_template_file: str = "qwen3_compact.jinja"
+    short_variant: str = "2"
+    max_tokens: int = 160
+    temperature: float = 0.0
+
+
 class SlmConfig(BaseModel):
     """Main SLM pipeline configuration."""
     model_config = ConfigDict(extra="forbid")
 
     enabled: bool = True
-    raw_passthrough: bool = False
     max_total_ms: float = 6000.0
     ack_after_ms: float = 1200.0
     rate_limit_per_min: int = 12
     unavailable_speak_cooldown_s: float = 60.0
-    decode_mode: Literal["label_logprob", "grammar_json"] = "label_logprob"
+    decode_mode: Literal["label_logprob", "grammar_json", "v2kd_chat"] = "label_logprob"
     llama: LlamaConfig = Field(default_factory=LlamaConfig)
     thresholds: ThresholdConfig = Field(default_factory=ThresholdConfig)
     speed: SlotConfig = Field(default_factory=SlotConfig)
@@ -103,6 +112,7 @@ class SlmConfig(BaseModel):
     breaker: BreakerConfig = Field(default_factory=BreakerConfig)
     candidates: CandidateConfig = Field(default_factory=CandidateConfig)
     explain: ExplainConfig = Field(default_factory=ExplainConfig)
+    v2kd: V2kdConfig = Field(default_factory=V2kdConfig)
 
     @classmethod
     def from_yaml(cls, path_or_str: str | Path) -> SlmConfig:

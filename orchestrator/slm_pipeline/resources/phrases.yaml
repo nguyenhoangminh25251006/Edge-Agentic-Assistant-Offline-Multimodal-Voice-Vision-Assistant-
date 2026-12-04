@@ -1,7 +1,6 @@
 # Admission
 SLM_UNAVAILABLE: "I can only handle standard commands right now."
 WORKING: "One moment."
-RAW_RESPONSE: "{text}"
 
 # Clarification
 CLARIFY_NONE: "Sorry, I did not catch a command."
@@ -59,3 +58,4 @@ REASON_LOW_CONFIDENCE: "Voice recognition confidence below required threshold."
 REASON_INTENT_EXPIRED: "Voice intent expired before confirmation."
 REASON_NEED_CONFIRMATION: "Operator confirmation required."
 REASON_CONFIRMATION_EXPIRED: "Confirmation deadline elapsed without operator response."
+RAW_TEXT: "{text}"

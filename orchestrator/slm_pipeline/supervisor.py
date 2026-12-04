@@ -36,6 +36,7 @@ class SlmSupervisor:
         clock: Clock,
         enabled: bool = True,
         logger: logging.Logger | None = None,
+        decode_mode: str = "label_logprob",
     ) -> None:
         self._cfg = cfg
         self._client = client
@@ -45,6 +46,7 @@ class SlmSupervisor:
         self._clock = clock
         self._enabled = enabled
         self._logger = logger or _LOGGER
+        self._decode_mode = decode_mode
 
         self._breaker: Literal["CLOSED", "OPEN", "HALF_OPEN"] = "CLOSED"
         self._state: Literal["UP", "DEGRADED", "DOWN", "DISABLED"] = "UP" if enabled else "DISABLED"
@@ -149,6 +151,13 @@ class SlmSupervisor:
 
     async def run_canary(self) -> bool:
         """Run functional canary: 'start the belt' on IDLE must yield label 'start' with p1 >= 0.5."""
+        if self._decode_mode == "v2kd_chat":
+            try:
+                return await self._client.health()
+            except Exception as exc:
+                self._logger.warning("v2kd health canary threw error: %s", exc)
+                return False
+
         built = self._prompt_builder.build("start the belt", "IDLE")
         timeout_s = self._cfg.canary_timeout_ms / 1000.0
 

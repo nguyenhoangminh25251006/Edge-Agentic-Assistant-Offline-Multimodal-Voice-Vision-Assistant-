@@ -199,9 +199,13 @@ export function HmiProvider({ children }: { children: ReactNode }) {
           /* ignore malformed frame */
         }
       };
-      socket.onclose = () => {
+      socket.onclose = (event) => {
         window.clearInterval(pingTimer);
         if (disposed) return;
+        if (event.code === 4401 || event.code === 4403) {
+          window.dispatchEvent(new Event("hmi:unauthorized"));
+          return;
+        }
         dispatch({ kind: "ws", status: "closed" });
         const delay = Math.min(10000, 500 * 2 ** retryRef.current++);
         reconnectTimer = window.setTimeout(connect, delay);

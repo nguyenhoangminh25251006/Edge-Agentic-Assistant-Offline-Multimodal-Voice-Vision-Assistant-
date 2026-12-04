@@ -143,6 +143,19 @@ class AudioStream:
             raise EOFError("Audio file stream completed")
         return self._queue.get(timeout=timeout)
 
+    def clear_buffer(self) -> int:
+        """Discard any queued live microphone frames (no-op in file simulation mode)."""
+        if self.is_file_mode:
+            return 0
+        drained = 0
+        while True:
+            try:
+                self._queue.get_nowait()
+                drained += 1
+            except queue.Empty:
+                break
+        return drained
+
     def stop(self) -> None:
         """Stop and close the audio stream."""
         self._running = False

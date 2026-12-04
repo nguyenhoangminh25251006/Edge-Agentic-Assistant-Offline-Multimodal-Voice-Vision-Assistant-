@@ -12,6 +12,13 @@
     }
   ],
   "operator": "Operator",
+  "auth": {
+    "enabled": true,
+    "pbkdf2_iterations": 600000,
+    "session_ttl_s": 86400,
+    "cookie_secure": false,
+    "session_cookie": "eaa_hmi_session"
+  },
   "sensors": [
     {
       "id": "motor_driver",
@@ -56,11 +63,11 @@
     "defect_max_pct": 95
   },
   "diagnostics_defaults": {
-    "host_model": "Qualcomm QRB2210",
+    "host_model": "Broadcom BCM2837",
     "ram_total_mb": 4096,
     "storage_total_gb": 32,
     "containers": [],
-    "bridge_transport": "Arduino Bridge RPC",
+    "bridge_transport": "UART / COBS Serial",
     "heartbeat_base_label": "200 Hz Base",
     "rtt_limit_ms": 15.0,
     "command_ttl_ms": 200,
@@ -77,7 +84,7 @@
       "18.0ms",
       ">20ms"
     ],
-    "mcu_model": "STM32U585",
+    "mcu_model": "Raspberry Pi 3B GPIO",
     "mcu_io": [],
     "power_rails": [
       { "name": "MPU Core", "nominal_v": 1.8 },

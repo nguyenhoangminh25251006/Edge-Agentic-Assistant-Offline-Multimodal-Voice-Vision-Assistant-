@@ -85,30 +85,32 @@ class VADSession:
         if self._preprocessor is not None:
             self._preprocessor.reset()
 
-    def start(self) -> None:
+    def start(self, preserve_pre_buffer: bool = False) -> None:
         """Start a new speech capture session while preserving adaptive noise baseline."""
         self._speaking = False
         self._silence_count = 0
         self._voiced_count = 0
         self._frames = []
-        self._pre_buffer.clear()
-        self._onset_history.clear()
+        if not preserve_pre_buffer:
+            self._pre_buffer.clear()
+            self._onset_history.clear()
         self._session_start = time.monotonic()
         self._active = True
 
     def feed(self, chunk: bytes) -> Optional[bytes]:
         """Feed a 20 ms 16 kHz mono PCM frame into the session.
 
-        Returns filtered utterance PCM bytes when speech completes or max speech duration
+        Returns utterance PCM bytes when speech completes or max speech duration
         is reached; returns None otherwise.
         """
         if not self._active:
             return None
 
-        if self._preprocessor is not None:
-            chunk = self._preprocessor.process(chunk)
+        # Bandpass-filter copy strictly for VAD/RMS hum rejection while keeping
+        # full 20-7600 Hz wideband PCM in _pre_buffer/_frames for Kaldi MFCCs.
+        vad_chunk = self._preprocessor.process(chunk) if self._preprocessor is not None else chunk
 
-        frame_rms = _compute_rms(chunk)
+        frame_rms = _compute_rms(vad_chunk)
 
         # Track ambient floor only outside active speech (plus tiny warmup window)
         if not self._speaking or len(self._rms_history) < 10:
@@ -118,7 +120,7 @@ class VADSession:
         rms_gate = max(VAD_MIN_RMS, VAD_SNR_GATE_RATIO * noise_floor)
 
         try:
-            webrtc_speech = self._vad.is_speech(chunk, SAMPLE_RATE)
+            webrtc_speech = self._vad.is_speech(vad_chunk, SAMPLE_RATE)
         except Exception:
             webrtc_speech = False
 

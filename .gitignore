@@ -5,6 +5,7 @@ __pycache__/
 *.egg-info/
 build/
 dist/
+!hmi-web/frontend/dist/
 .pytest_cache/
 .ruff_cache/
 .hypothesis/
@@ -15,7 +16,5 @@ data/
 *.db-wal
 *.db-shm
 *.ipc
-suggestion/
-context (not absolute truth)/
-architecture/
-report/
+volumes/model_weights/
+volumes/model_weights.zip

@@ -286,6 +286,7 @@ class OrchestratorPipeline(FsmObserver):
 
         self._decision_bus = InMemoryDecisionBus()
         self._last_arbiter_decision: ArbiterDecision | None = None
+        self._pre_approved_decision: tuple[Action, ArbiterDecision] | None = None
         self._current_setpoint_mms: int | None = None
         self._running = False
 
@@ -304,6 +305,18 @@ class OrchestratorPipeline(FsmObserver):
     def snapshot(self) -> FsmSnapshot:
         """FS-SLM-1: Export snapshot directly through orchestrator pipeline."""
         return self._fsm.get_snapshot()
+
+    def latest_telemetry_dict(self) -> dict[str, Any]:
+        """Synchronous live sensor summary for SLM v2kd context."""
+        r = self._sensor_source._reading
+        return {
+            "speed_mms": r.conveyor_speed_mms,
+            "current_ma": r.motor_current_ma,
+            "temp_c": r.infrared_temp_celsius,
+            "estop_closed": r.estop_closed,
+            "pe_clear": r.pe_clear,
+            "fault_latched": r.fault_latched,
+        }
 
     @property
     def fsm_state(self) -> SystemState:
@@ -390,6 +403,34 @@ class OrchestratorPipeline(FsmObserver):
                 "detail": f"Speed change blocked by arbiter: {decision.reason_name}",
             }
 
+        pre_action: Action | None = None
+        pre_setpoint: int | None = None
+        if self._fsm.state == SystemState.IDLE and trig_enum == FsmTrigger.START_CMD:
+            pre_action = Action.START
+            pre_setpoint = payload.get("setpoint_mms", 100)
+        elif self._fsm.state == SystemState.PAUSED and trig_enum == FsmTrigger.RESUME_CMD:
+            pre_action = Action.RESUME
+            pre_setpoint = payload.get("setpoint_mms", 100)
+        elif self._fsm.state == SystemState.RECOVERING and trig_enum == FsmTrigger.FAULT_CLEARED:
+            pre_action = Action.RECOVER
+
+        if pre_action is not None:
+            decision = await self._arbiter.evaluate(
+                pre_action,
+                pre_setpoint,
+                origin=origin,
+                payload=payload,
+            )
+            self._last_arbiter_decision = decision
+            if not decision.permitted:
+                return {
+                    "accepted": False,
+                    "state": self._fsm.state.value,
+                    "arbiter_decision": decision.model_dump(),
+                    "detail": f"Action {pre_action.value} blocked by arbiter: {decision.reason_name}",
+                }
+            self._pre_approved_decision = (pre_action, decision)
+
         event = FsmEvent(
             trigger=trig_enum,
             origin=origin,
@@ -397,6 +438,7 @@ class OrchestratorPipeline(FsmObserver):
             timestamp=time.time(),
         )
         state_changed = await self._fsm.process(event)
+        self._pre_approved_decision = None
         if state_changed is None:
             return {
                 "accepted": False,
@@ -593,12 +635,16 @@ class OrchestratorPipeline(FsmObserver):
         if action is None:
             return
 
-        decision = await self._arbiter.evaluate(
-            action,
-            setpoint,
-            origin=event.origin,
-            payload=event.payload,
-        )
+        if self._pre_approved_decision is not None and self._pre_approved_decision[0] == action:
+            _, decision = self._pre_approved_decision
+            self._pre_approved_decision = None
+        else:
+            decision = await self._arbiter.evaluate(
+                action,
+                setpoint,
+                origin=event.origin,
+                payload=event.payload,
+            )
         self._last_arbiter_decision = decision
 
         if decision.permitted:
@@ -884,6 +930,7 @@ class ContinuousPipeline(FsmObserver):
             speaker=self._slm_speaker,
             sink=self._slm_sink,
             client=self._slm_client,
+            telemetry_provider=self._control.latest_telemetry_dict,
         )
         await self._slm_service.initialize()
         if self._slm_service.supervisor is not None:

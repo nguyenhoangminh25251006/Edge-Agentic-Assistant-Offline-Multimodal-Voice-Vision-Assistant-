@@ -84,17 +84,19 @@ class AudioPlayer:
         try:
             sd.play(play_data, samplerate=sample_rate)
             if blocking:
-                # Poll for completion or abort
+                # Poll for completion or abort (avoid sd.wait(), which can hang
+                # indefinitely on WSLg/PulseAudio after playback finishes).
                 step = 0.02
+                total_wait_s = duration_s + 0.1
                 elapsed = 0.0
-                while elapsed < duration_s:
+                while elapsed < total_wait_s:
                     if self._abort_flag.is_set():
                         sd.stop()
                         self._playing = False
                         return False
-                    time.sleep(min(step, duration_s - elapsed))
+                    time.sleep(min(step, total_wait_s - elapsed))
                     elapsed += step
-                sd.wait()
+                sd.stop()
             self._playing = False
             return not self._abort_flag.is_set()
 

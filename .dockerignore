@@ -1,0 +1,14 @@
+.git
+.gitignore
+.venv
+.pytest_cache
+.ruff_cache
+.hypothesis
+**/__pycache__
+**/*.pyc
+**/*.pyo
+**/*.pyd
+hmi-web/frontend/node_modules
+hmi-web/frontend/dist
+hmi-web/backend/data
+volumes/

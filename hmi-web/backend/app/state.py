@@ -136,6 +136,21 @@ class HmiState:
     def add_event(self, event: HmiEvent) -> None:
         if event.station_id is None:
             event = event.model_copy(update={"station_id": self.station.id})
+        if event.telemetry is None and self.telemetry is not None and self.telemetry.ts > 0:
+            t = self.telemetry
+            event = event.model_copy(
+                update={
+                    "telemetry": {
+                        "belt_speed_mms": t.belt_speed_mms,
+                        "motor_load_pct": t.motor_load_pct,
+                        "motor_temp_c": t.motor_temp_c,
+                        "pe_clear": t.pe_clear,
+                        "motor_current_a": t.motor_current_a,
+                        "ambient_temp_c": t.ambient_temp_c,
+                        "estop_closed": t.estop_closed,
+                    }
+                }
+            )
         if event.snapshot and event.event_id not in self.snapshots:
             frame = self.frames.latest
             if frame is not None:

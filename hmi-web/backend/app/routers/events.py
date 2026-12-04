@@ -8,11 +8,14 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from fastapi.responses import StreamingResponse
 
+from ..auth_deps import require_user
 from ..deps import Services, get_services
 from ..logs import LogQuery
 from ..schemas import LogEntry, LogPage, Severity
 
-router = APIRouter(prefix="/api/logs", tags=["logs"])
+router = APIRouter(
+    prefix="/api/logs", tags=["logs"], dependencies=[Depends(require_user)]
+)
 ServicesDep = Annotated[Services, Depends(get_services)]
 
 

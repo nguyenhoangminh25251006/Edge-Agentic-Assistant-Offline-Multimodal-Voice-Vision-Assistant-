@@ -1,0 +1,96 @@
+# Raspberry Pi 3B realistic hardware simulation overlay:
+#   - 900 MiB usable RAM total (1 GB minus kernel/GPU reserve) + tight swap
+#   - 4-core CPU pinned (cpuset 0-3), throttled to ~1.20 x86_64 vCPU (~4x 1.2 GHz Cortex-A53)
+#   - Class-10 microSD I/O cap (25 MB/s read, 10 MB/s write on /dev/sdd)
+#
+# Run without rebuilding:
+#   docker compose -f docker-compose.yml -f docker-compose.pi3b-sim.yml up -d
+
+services:
+  container-sim:
+    build:
+      context: .
+      dockerfile: simulation/Dockerfile
+    container_name: eaa-sim
+    restart: unless-stopped
+    environment:
+      EAA_IPC_DIR: /tmp/eaa
+      EAA_LOG_LEVEL: ${EAA_LOG_LEVEL:-INFO}
+    volumes:
+      - ipc_sock:/tmp/eaa
+    cpuset: "0-3"
+    cpus: 0.10
+    mem_limit: 52m
+    memswap_limit: 80m
+    blkio_config:
+      device_read_bps:
+        - path: /dev/sdd
+          rate: 25mb
+      device_write_bps:
+        - path: /dev/sdd
+          rate: 10mb
+
+  container-orchestrator:
+    depends_on:
+      - container-sim
+    environment:
+      EAA_TRANSPORT_PROFILE: socket
+      EAA_SOCKET_PATH: /tmp/eaa/mcu.sock
+    cpuset: "0-3"
+    cpus: 0.55
+    mem_limit: 448m
+    memswap_limit: 512m
+    blkio_config:
+      device_read_bps:
+        - path: /dev/sdd
+          rate: 25mb
+      device_write_bps:
+        - path: /dev/sdd
+          rate: 10mb
+
+  container-stt:
+    environment:
+      PULSE_SERVER: unix:/mnt/wslg/PulseServer
+    volumes:
+      - /mnt/wslg/PulseServer:/mnt/wslg/PulseServer
+    cpuset: "0-3"
+    cpus: 0.25
+    mem_limit: 192m
+    memswap_limit: 224m
+    blkio_config:
+      device_read_bps:
+        - path: /dev/sdd
+          rate: 25mb
+      device_write_bps:
+        - path: /dev/sdd
+          rate: 10mb
+
+  container-tts:
+    environment:
+      PULSE_SERVER: unix:/mnt/wslg/PulseServer
+    volumes:
+      - /mnt/wslg/PulseServer:/mnt/wslg/PulseServer
+    cpuset: "0-3"
+    cpus: 0.15
+    mem_limit: 144m
+    memswap_limit: 176m
+    blkio_config:
+      device_read_bps:
+        - path: /dev/sdd
+          rate: 25mb
+      device_write_bps:
+        - path: /dev/sdd
+          rate: 10mb
+
+  container-web:
+    cpuset: "0-3"
+    cpus: 0.15
+    mem_limit: 64m
+    memswap_limit: 96m
+    blkio_config:
+      device_read_bps:
+        - path: /dev/sdd
+          rate: 25mb
+      device_write_bps:
+        - path: /dev/sdd
+          rate: 10mb

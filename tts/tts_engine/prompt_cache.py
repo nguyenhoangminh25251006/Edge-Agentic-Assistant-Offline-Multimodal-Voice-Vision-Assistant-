@@ -21,10 +21,10 @@ except ImportError:
 # Canonical prompt definitions: (identifier, standard spoken text)
 STANDARD_PROMPTS: Dict[str, str] = {
     "EMERGENCY_STOP": "Emergency stop activated. Conveyor halted.",
-    "LINE_STARTED": "Conveyor belt started.",
-    "LINE_STOPPED": "Conveyor belt stopped.",
-    "LINE_PAUSED": "Conveyor belt paused.",
-    "LINE_RESUMED": "Conveyor belt resumed.",
+    "LINE_STARTED": "Conveyor started.",
+    "LINE_STOPPED": "Conveyor stopped.",
+    "LINE_PAUSED": "Conveyor paused.",
+    "LINE_RESUMED": "Conveyor resumed.",
     "DEFECT_DETECTED": "Warning. Defect detected on printed circuit board.",
     "JAM_DETECTED": "Board jam detected. Please inspect conveyor rail.",
     "OVERLOAD_WARNING": "Warning. Motor current limit exceeded.",
@@ -91,27 +91,33 @@ class PromptCache:
         if engine is not None:
             self.generate_all(engine)
 
-    def get(self, text: str) -> Optional[Tuple[np.ndarray, int]]:
+    def get(self, text: str, *, exact_only: bool = False) -> Optional[Tuple[np.ndarray, int]]:
         """Look up text in the in-memory prompt cache.
 
         Returns (audio_data, sample_rate) if found, else None.
+        When ``exact_only=True``, alias substitution is skipped so callers
+        always speak the exact requested wording.
         """
         # 1. Direct prompt key lookup (e.g. key == "EMERGENCY_STOP")
         upper_key = text.strip().upper()
         if upper_key in self._memory_cache:
             return self._memory_cache[upper_key]
 
-        # 2. Normalized text and alias matching
         normalized = normalize_text(text)
-        canonical_key = PROMPT_ALIASES.get(normalized)
-        if canonical_key and canonical_key in self._memory_cache:
-            return self._memory_cache[canonical_key]
 
-        # 3. Check against canonical text values directly
+        # 2. Check against canonical text values directly
         for key, prompt_text in STANDARD_PROMPTS.items():
             if normalize_text(prompt_text) == normalized:
                 if key in self._memory_cache:
                     return self._memory_cache[key]
+
+        if exact_only:
+            return None
+
+        # 3. Normalized text and alias matching
+        canonical_key = PROMPT_ALIASES.get(normalized)
+        if canonical_key and canonical_key in self._memory_cache:
+            return self._memory_cache[canonical_key]
 
         return None
 

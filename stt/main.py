@@ -16,13 +16,15 @@ import time
 from audio_stream import AudioStream
 from audio_buffer_vad import VADSession
 from config import (
+    ENABLE_TTS_MUTE_GATE,
     VOSK_MODEL_PATH,
     get_vosk_model_path,
+    STT_MIN_CONFIDENCE,
 )
 from intent_parser import IntentParser
 from schemas import VoiceIntentEvent, VoiceStopEvent
 from stt_engine import VoskSTTEngine
-from zmq_client import ZMQPusher
+from zmq_client import TTSPlaybackGate, ZMQPusher
 
 
 def build_stt_engine(open_grammar: bool = False) -> VoskSTTEngine:
@@ -60,6 +62,7 @@ def calculate_rms(chunk: bytes) -> float:
 def main() -> None:
     audio_file = None
     open_grammar = "--open-grammar" in sys.argv
+    no_tts_gate = "--no-tts-gate" in sys.argv
     if len(sys.argv) > 1 and not sys.argv[1].startswith("-"):
         audio_file = sys.argv[1]
     elif "--audio" in sys.argv:
@@ -67,6 +70,7 @@ def main() -> None:
         if idx + 1 < len(sys.argv):
             audio_file = sys.argv[idx + 1]
     audio_file = audio_file or os.getenv("AUDIO_FILE")
+    tts_gate_enabled = ENABLE_TTS_MUTE_GATE and not no_tts_gate and not bool(audio_file)
 
     print("=" * 70)
     print("EDGE AGENTIC ASSISTANT - STT VOICE PIPELINE")
@@ -76,10 +80,12 @@ def main() -> None:
         print(f"Audio Input: Simulated File ('{audio_file}')")
     else:
         print("Audio Input: Live Microphone")
+    print(f"TTS Feedback Gate: {'ENABLED (half-duplex + tail cooldown)' if tts_gate_enabled else 'DISABLED'}")
     print("=" * 70)
 
     audio_stream = AudioStream(audio_file=audio_file)
     pusher = ZMQPusher()
+    tts_gate = TTSPlaybackGate(enabled=tts_gate_enabled)
     stt_engine = build_stt_engine(open_grammar=open_grammar)
     vad = VADSession()
 
@@ -95,8 +101,10 @@ def main() -> None:
         print("       Examples: 'start conveyor', 'stop', 'speed up', 'set speed fast', 'system status'\n")
 
     was_speaking = False
+    was_gated = False
     last_heartbeat = time.monotonic()
     max_rms_seen = 0.0
+    last_noise_floor_dba = 0.0
 
     try:
         while True:
@@ -111,15 +119,44 @@ def main() -> None:
                     break
                 continue
 
+            now = time.monotonic()
+            is_gated = tts_gate.poll(now)
+            if is_gated:
+                if not was_gated:
+                    print("  [TTS Gate] Speaker active -> muting mic capture")
+                    vad.start(preserve_pre_buffer=False)
+                    was_speaking = False
+                    was_gated = True
+                if now - last_heartbeat >= 1.0:
+                    try:
+                        pusher._socket.send_json(
+                            {
+                                "event_type": "VOICE_STATUS",
+                                "mic_active": True,
+                                "listening": False,
+                                "noise_floor_dba": last_noise_floor_dba,
+                            }
+                        )
+                    except Exception:
+                        pass
+                    last_heartbeat = now
+                continue
+            elif was_gated:
+                was_gated = False
+                audio_stream.clear_buffer()
+                vad.start(preserve_pre_buffer=False)
+                was_speaking = False
+                print("  [TTS Gate] Playback + cooldown finished -> mic capture resumed")
+
             chunk_rms = calculate_rms(chunk)
             if chunk_rms > max_rms_seen:
                 max_rms_seen = chunk_rms
 
-            now = time.monotonic()
             if now - last_heartbeat >= 1.0:
                 noise_floor_dba = round(
                     max(0.0, 20.0 * math.log10(max(max_rms_seen, 1.0) / 32768.0) + 90.0), 1
                 )
+                last_noise_floor_dba = noise_floor_dba
                 try:
                     pusher._socket.send_json(
                         {
@@ -156,7 +193,7 @@ def main() -> None:
                 conf = result["confidence"]
                 audio_sec = len(speech_bytes) / (16000 * 2)
 
-                if text:
+                if text and conf >= STT_MIN_CONFIDENCE:
                     seq += 1
                     intent, params = IntentParser.parse(text)
                     is_safety = intent in ("CMD_STOP", "CMD_ESTOP")
@@ -180,33 +217,33 @@ def main() -> None:
                             confidence=conf,
                         )
                         pusher.publish_event(stop_event)
-                        print(f"  ZeroMQ     : Dispatched VOICE_STOP_DETECTED + VOICE_INTENT (seq={seq})")
+                        print(f"  ZeroMQ     : Dispatched VOICE_STOP_DETECTED (seq={seq})")
                     else:
+                        intent_event = VoiceIntentEvent(
+                            seq=seq,
+                            raw_transcript=text,
+                            intent=intent,
+                            confidence=conf,
+                            latency_ms=round(latency_ms, 2),
+                            parameters=params,
+                        )
+                        pusher.publish_event(intent_event)
                         print(f"  ZeroMQ     : Dispatched VOICE_INTENT (seq={seq})")
-
-                    intent_event = VoiceIntentEvent(
-                        seq=seq,
-                        raw_transcript=text,
-                        intent=intent,
-                        confidence=conf,
-                        latency_ms=round(latency_ms, 2),
-                        parameters=params,
-                    )
-                    pusher.publish_event(intent_event)
                     print("=" * 70 + "\n")
                 else:
-                    print("  [Unrecognized / Background Chatter] Filtered safely (Confidence: 0.0%)\n")
+                    print(f"  [Unrecognized / Background Chatter] Filtered safely (Confidence: {conf * 100:.1f}%)\n")
 
                 vad.start()
 
             elif not vad.active:
                 was_speaking = False
-                vad.start()
+                vad.start(preserve_pre_buffer=True)
 
     except KeyboardInterrupt:
         print("\n[main] Shutting down...")
     finally:
         audio_stream.stop()
+        tts_gate.close()
         pusher.close()
         print("[main] Stopped.")
 

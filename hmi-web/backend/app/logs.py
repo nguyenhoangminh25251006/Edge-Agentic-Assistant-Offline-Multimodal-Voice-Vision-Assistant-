@@ -143,10 +143,18 @@ def _telemetry_from(event_type: str, payload: dict[str, Any]) -> dict[str, Any] 
     if isinstance(payload.get("telemetry"), dict):
         return payload["telemetry"]
     if event_type == "sensor.snapshot":
+        current_a = payload.get("motor_current_amp")
+        load_pct = (
+            round(float(current_a) / 2.5 * 100.0, 1)
+            if isinstance(current_a, int | float)
+            else None
+        )
         return {
             "belt_speed_mms": payload.get("conveyor_speed_mms"),
-            "motor_current_a": payload.get("motor_current_amp"),
+            "motor_current_a": current_a,
+            "motor_load_pct": load_pct,
             "motor_temp_c": payload.get("infrared_temp_celsius"),
+            "ambient_temp_c": payload.get("ambient_temp_c"),
             "pe_clear": payload.get("optical_curtain_clear"),
             "estop_closed": payload.get("estop_circuit_closed"),
         }
@@ -231,23 +239,52 @@ class LogService:
             has_snapshot=event_id in self._state.snapshots,
         )
 
-    async def _sqlite_page(self, conn: aiosqlite.Connection, query: LogQuery) -> LogPage:
+    async def _sqlite_page(
+        self,
+        conn: aiosqlite.Connection,
+        query: LogQuery,
+        mem_entries: list[LogEntry],
+    ) -> LogPage:
         where, params = self._where(query)
         inner = f"SELECT * FROM ({self._base_sql()}){where}"
+        window = query.page * query.page_size
         async with self._lock:
             cur = await conn.execute(f"SELECT COUNT(*) FROM ({inner})", params)
             total_row = await cur.fetchone()
             await cur.close()
-            offset = (query.page - 1) * query.page_size
+            sqlite_total = int(total_row[0]) if total_row else 0
+            limit = window if mem_entries else query.page_size
+            offset = 0 if mem_entries else (query.page - 1) * query.page_size
             cur = await conn.execute(
                 f"{inner} ORDER BY event_time DESC LIMIT ? OFFSET ?",
-                [*params, query.page_size, offset],
+                [*params, limit, offset],
             )
             rows = await cur.fetchall()
             await cur.close()
+
+        sqlite_entries = [self._row_to_entry(r) for r in rows]
+        if not mem_entries:
+            return LogPage(
+                items=sqlite_entries,
+                total=sqlite_total,
+                page=query.page,
+                page_size=query.page_size,
+                backend="sqlite",
+            )
+
+        seen_ids = {e.id for e in sqlite_entries}
+        seen_sig = {(int(e.ts), e.description) for e in sqlite_entries}
+        unique_mem: list[LogEntry] = []
+        for me in mem_entries:
+            if me.id in seen_ids or (int(me.ts), me.description) in seen_sig:
+                continue
+            unique_mem.append(me)
+
+        merged = sorted([*sqlite_entries, *unique_mem], key=lambda e: e.ts, reverse=True)
+        start = (query.page - 1) * query.page_size
         return LogPage(
-            items=[self._row_to_entry(r) for r in rows],
-            total=int(total_row[0]) if total_row else 0,
+            items=merged[start : start + query.page_size],
+            total=sqlite_total + len(unique_mem),
             page=query.page,
             page_size=query.page_size,
             backend="sqlite",
@@ -301,37 +338,43 @@ class LogService:
     # ------------------------------------------------------------------
 
     async def page(self, query: LogQuery) -> LogPage:
+        mem_events = self._memory_filter(query)
+        mem_entries = [self._event_to_entry(ev, self._state.snapshots) for ev in mem_events]
         try:
             conn = await self._connection()
             if conn is not None:
-                return await self._sqlite_page(conn, query)
+                return await self._sqlite_page(conn, query, mem_entries)
         except Exception:
             LOGGER.exception("SQLite log query failed")
             await self.close()
+        start = (query.page - 1) * query.page_size
         return LogPage(
-            items=[],
-            total=0,
+            items=mem_entries[start : start + query.page_size],
+            total=len(mem_entries),
             page=query.page,
             page_size=query.page_size,
-            backend="sqlite",
+            backend="memory",
         )
 
     async def get(self, event_id: str) -> LogEntry | None:
         try:
             conn = await self._connection()
-            if conn is None:
-                return None
-            async with self._lock:
-                cur = await conn.execute(
-                    f"SELECT * FROM ({self._base_sql()}) WHERE event_id = ?", [event_id]
-                )
-                row = await cur.fetchone()
-                await cur.close()
-            return self._row_to_entry(row) if row else None
+            if conn is not None:
+                async with self._lock:
+                    cur = await conn.execute(
+                        f"SELECT * FROM ({self._base_sql()}) WHERE event_id = ?", [event_id]
+                    )
+                    row = await cur.fetchone()
+                    await cur.close()
+                if row is not None:
+                    return self._row_to_entry(row)
         except Exception:
             LOGGER.exception("SQLite lookup failed")
             await self.close()
-            return None
+        for ev in reversed(self._state.events):
+            if ev.event_id == event_id:
+                return self._event_to_entry(ev, self._state.snapshots)
+        return None
 
     async def export_csv(self, query: LogQuery, max_rows: int = 50_000) -> AsyncIterator[str]:
         header = ["timestamp_unix", "severity", "source", "description", "event_type", "station_id", "pcb_id", "event_id"]
