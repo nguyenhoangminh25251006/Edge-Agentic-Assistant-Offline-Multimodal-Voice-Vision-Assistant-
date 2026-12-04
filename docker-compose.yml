@@ -1,0 +1,77 @@
+services:
+  container-orchestrator:
+    build:
+      context: .
+      dockerfile: orchestrator/Dockerfile
+    container_name: eaa-orchestrator
+    restart: unless-stopped
+    environment:
+      EAA_IPC_DIR: /tmp/eaa
+      EAA_DB_PATH: /app/volumes/data/eaa.db
+      EAA_TRANSPORT_PROFILE: ${EAA_TRANSPORT_PROFILE:-socket}
+      EAA_SOCKET_PATH: /tmp/eaa/mcu.sock
+      EAA_SLM_ENABLED: ${EAA_SLM_ENABLED:-1}
+      EAA_SLM_BASE_URL: http://127.0.0.1:8080
+      EAA_SLM_MODEL_PATH: /app/volumes/model_weights/slm/Qwen3-0.6B-L20-Q3v2kdL20Fs1v32k.Q4_K_M-himx-o4.gguf
+      EAA_SLM_CTX_SIZE: ${EAA_SLM_CTX_SIZE:-2048}
+      EAA_SLM_THREADS: ${EAA_SLM_THREADS:-4}
+      EAA_LOG_LEVEL: ${EAA_LOG_LEVEL:-INFO}
+    volumes:
+      - ipc_sock:/tmp/eaa
+      - ./volumes/data:/app/volumes/data
+      - ./volumes/model_weights/slm:/app/volumes/model_weights/slm:ro
+      - ${LLAMA_BIN_DIR:-/home/admin_mike/bin/llama/llama-b12894}:/opt/llama:ro
+
+  container-stt:
+    build:
+      context: .
+      dockerfile: stt/Dockerfile
+    container_name: eaa-stt
+    restart: unless-stopped
+    depends_on:
+      - container-orchestrator
+    environment:
+      EAA_IPC_DIR: /tmp/eaa
+      VOSK_MODEL_PATH: /app/volumes/model_weights/stt/vosk-model-small-en-us-0.15
+      STT_OPEN_GRAMMAR: ${STT_OPEN_GRAMMAR:-1}
+    volumes:
+      - ipc_sock:/tmp/eaa
+      - ./volumes/model_weights/stt:/app/volumes/model_weights/stt:ro
+
+  container-tts:
+    build:
+      context: .
+      dockerfile: tts/Dockerfile
+    container_name: eaa-tts
+    restart: unless-stopped
+    depends_on:
+      - container-orchestrator
+    environment:
+      EAA_IPC_DIR: /tmp/eaa
+      PIPER_MODEL_PATH: /app/volumes/model_weights/tts/en_US-lessac-low.onnx
+      PIPER_CONFIG_PATH: /app/volumes/model_weights/tts/en_US-lessac-low.onnx.json
+    volumes:
+      - ipc_sock:/tmp/eaa
+      - ./volumes/model_weights/tts:/app/volumes/model_weights/tts:ro
+
+  container-web:
+    build:
+      context: .
+      dockerfile: hmi-web/Dockerfile
+    container_name: eaa-web
+    restart: unless-stopped
+    depends_on:
+      - container-orchestrator
+    ports:
+      - "${EAA_HMI_PORT:-8000}:8000"
+    environment:
+      EAA_IPC_DIR: /tmp/eaa
+      EAA_DB_PATH: /app/volumes/data/eaa.db
+      EAA_LOG_LEVEL: ${EAA_LOG_LEVEL:-INFO}
+    volumes:
+      - ipc_sock:/tmp/eaa
+      - ./volumes/data:/app/volumes/data
+      - ./hmi-web/config.json:/app/hmi-web/config.json:ro
+
+volumes:
+  ipc_sock:

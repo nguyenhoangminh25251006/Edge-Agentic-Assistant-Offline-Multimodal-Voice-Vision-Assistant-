@@ -21,7 +21,7 @@ DEFAULT_PERSIST_EVENT_TYPES: frozenset[EventType] = frozenset(
     {EventType.STT_INTENT, EventType.UI_COMMAND}
 )
 
-DEFAULT_DB_PATH = Path(__file__).resolve().parent / "data" / "edge_system.db"
+DEFAULT_DB_PATH = Path(__file__).resolve().parent.parent / "volumes" / "data" / "eaa.db"
 
 # When True, orchestrator skips writing events to SQLite.
 DEV_MODE = False

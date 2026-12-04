@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { NavLink } from "react-router-dom";
-import { User } from "lucide-react";
+import { LogOut, User } from "lucide-react";
 import { clsx } from "clsx";
+import { useAuth } from "../store/AuthContext";
 import { useHmi } from "../store/HmiContext";
 import { FSM_LABEL, FSM_TONE, fmtDateTimeUtc, type Tone } from "../lib/format";
 
@@ -22,6 +23,7 @@ const NAV_STATE_PILL: Record<Tone, { wrap: string; dot: string }> = {
 
 export function TopNav() {
   const { fsm, system } = useHmi();
+  const { user, logout } = useAuth();
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
@@ -80,7 +82,16 @@ export function TopNav() {
             <span className="inline-flex h-7 w-7 items-center justify-center rounded-[2px] bg-white text-[#0d253f]">
               <User className="h-4 w-4" />
             </span>
-            <span className="hidden sm:inline">{system?.operator ?? "Operator"}</span>
+            <span className="hidden sm:inline">{user?.display_name ?? system?.operator ?? "Operator"}</span>
+            <button
+              type="button"
+              onClick={() => void logout()}
+              title="Sign out"
+              aria-label="Sign out"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-[2px] border border-[#284566] text-slate-300 hover:bg-[#153558] hover:text-white"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+            </button>
           </div>
         </div>
       </div>

@@ -9,7 +9,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../.
 import zmq  # type: ignore
 from config import ZMQ_ENDPOINT
 from schemas import VoiceIntentEvent, VoiceStopEvent
-from zmq_client import ZMQPusher
+from zmq_client import TTSPlaybackGate, ZMQPusher
 
 
 def run_listener(endpoint: str = ZMQ_ENDPOINT) -> None:
@@ -103,6 +103,84 @@ def test_zeromq_pipeline_dispatch():
         pusher.close()
     finally:
         pull.close()
+        ctx.term()
+
+
+def test_tts_playback_gate_state_machine_and_failsafe():
+    """Verify QUEUED/STARTED -> COMPLETED cooldown, overlapping requests, and crash fail-safe expiry."""
+    now = [100.0]
+    gate = TTSPlaybackGate(
+        endpoint="tcp://127.0.0.1:15578",
+        enabled=True,
+        cooldown_ms=400.0,
+        failsafe_pad_s=1.5,
+        clock=lambda: now[0],
+    )
+    try:
+        assert gate.poll() is False
+
+        # 1. Utterance starts -> immediately gated
+        gate.handle_event({"request_id": "req1", "status": "STARTED", "duration_s": 2.0})
+        assert gate.poll() is True
+
+        # 2. Utterance completes at t=102.0 -> stays gated for 400 ms tail cooldown
+        now[0] = 102.0
+        gate.handle_event({"request_id": "req1", "status": "COMPLETED", "duration_s": 2.0})
+        assert gate.poll() is True
+        now[0] = 102.39
+        assert gate.poll() is True
+        now[0] = 102.41
+        assert gate.poll() is False
+
+        # 3. Preempted request overlapped by a critical request -> continuously gated
+        now[0] = 200.0
+        gate.handle_event({"request_id": "req2", "status": "STARTED", "duration_s": 3.0})
+        gate.handle_event({"request_id": "req2", "status": "PREEMPTED", "duration_s": 0.0})
+        gate.handle_event({"request_id": "req3", "status": "STARTED", "duration_s": 1.5})
+        assert gate.poll() is True
+
+        # 4. TTS crashes mid-speech on req3 (no COMPLETED sent) -> auto-expires at 200 + 1.5 + 1.5 = 203.0
+        now[0] = 202.9
+        assert gate.poll() is True
+        now[0] = 203.05
+        assert gate.poll() is False
+    finally:
+        gate.close()
+
+
+def test_tts_playback_gate_zeromq_pubsub():
+    """Verify live ZeroMQ PUB -> SUB gating over IPC/TCP."""
+    test_pub_endpoint = "tcp://127.0.0.1:15579"
+    ctx = zmq.Context()
+    pub = ctx.socket(zmq.PUB)
+    pub.bind(test_pub_endpoint)
+    now = [10.0]
+    gate = TTSPlaybackGate(
+        endpoint=test_pub_endpoint,
+        enabled=True,
+        cooldown_ms=300.0,
+        clock=lambda: now[0],
+    )
+    try:
+        # Allow ZMQ SUB subscription handshake to settle
+        time.sleep(0.1)
+
+        pub.send_json({"request_id": "zmq1", "status": "STARTED", "duration_s": 1.2})
+        deadline = time.time() + 1.0
+        while time.time() < deadline and not gate.poll():
+            time.sleep(0.01)
+        assert gate.poll() is True
+
+        now[0] = 11.2
+        pub.send_json({"request_id": "zmq1", "status": "COMPLETED", "duration_s": 1.2})
+        time.sleep(0.05)
+        assert gate.poll() is True  # inside 300ms cooldown
+
+        now[0] = 11.6
+        assert gate.poll() is False
+    finally:
+        gate.close()
+        pub.close()
         ctx.term()
 
 

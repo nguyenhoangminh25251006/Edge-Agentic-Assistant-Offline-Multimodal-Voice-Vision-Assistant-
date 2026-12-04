@@ -252,8 +252,8 @@ def main() -> None:
         while True:
             request = listener.recv_request(timeout_ms=500)
             if request is not None:
-                # 1. Check in-memory prompt cache
-                hit = cache.get(request.text)
+                # 1. Check in-memory prompt cache (exact match only so spoken text matches dialogue)
+                hit = cache.get(request.text, exact_only=True)
                 if hit is not None:
                     audio_data, sample_rate = hit
                     cached = True

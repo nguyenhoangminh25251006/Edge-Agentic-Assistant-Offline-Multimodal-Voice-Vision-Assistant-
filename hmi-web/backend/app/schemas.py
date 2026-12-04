@@ -245,7 +245,7 @@ class ContainerHealth(_Wire):
 
 
 class HostDiagnostics(_Wire):
-    model: str = "Qualcomm QRB2210"
+    model: str = "Broadcom BCM2837"
     cpu_pct: float | None = None
     ram_used_mb: float | None = None
     ram_total_mb: float | None = None
@@ -261,7 +261,7 @@ class LatencyBin(_Wire):
 
 
 class BridgeDiagnostics(_Wire):
-    transport: str = "Arduino Bridge RPC"
+    transport: str = "UART / COBS Serial"
     link_state: LinkState = LinkState.DOWN
     baud: int | None = None
     heartbeat_period_ms: float | None = None
@@ -295,7 +295,7 @@ class PowerRail(_Wire):
 
 
 class McuDiagnostics(_Wire):
-    model: str = "STM32U585"
+    model: str = "Raspberry Pi 3B GPIO"
     io: list[McuIo] = Field(default_factory=list)
     power: list[PowerRail] = Field(default_factory=list)
 
@@ -397,11 +397,11 @@ class CalibrationBounds(BaseModel):
 
 
 class DiagnosticsDefaults(BaseModel):
-    host_model: str = "Qualcomm QRB2210"
+    host_model: str = "Broadcom BCM2837"
     ram_total_mb: int = 4096
     storage_total_gb: float = 32.0
     containers: list[str] = Field(default_factory=list)
-    bridge_transport: str = "Arduino Bridge RPC"
+    bridge_transport: str = "UART / COBS Serial"
     heartbeat_base_label: str = "200 Hz Base"
     rtt_limit_ms: float = 15.0
     command_ttl_ms: int = 200
@@ -409,7 +409,7 @@ class DiagnosticsDefaults(BaseModel):
     buffer_size_bytes: int = 4096
     histogram_window_label: str = "last 10k frames"
     histogram_bins: list[str] = Field(default_factory=list)
-    mcu_model: str = "STM32U585"
+    mcu_model: str = "Raspberry Pi 3B GPIO"
     mcu_io: list[McuIo] = Field(default_factory=list)
     power_rails: list[PowerRail] = Field(default_factory=list)
 
@@ -439,6 +439,31 @@ class UpdateStatus(BaseModel):
     available: StagedUpdate | None = None
     rollback_versions: list[str] = Field(default_factory=list)
     note: str = "No Update Available"
+
+
+class AuthUserInfo(BaseModel):
+    """Public identity of the signed-in operator; never contains credentials."""
+
+    username: str
+    display_name: str
+
+
+class LoginRequest(BaseModel):
+    username: str = Field(min_length=1, max_length=64)
+    password: str = Field(min_length=1, max_length=256)
+
+
+class LoginResponse(BaseModel):
+    user: AuthUserInfo
+
+
+class AuthContextInfo(BaseModel):
+    """Public bootstrap information for the login screen."""
+
+    station_id: str
+    station_name: str
+    auth_enabled: bool
+    accounts_configured: bool
 
 
 class SystemInfo(BaseModel):

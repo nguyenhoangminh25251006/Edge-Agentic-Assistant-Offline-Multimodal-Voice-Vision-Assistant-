@@ -376,7 +376,7 @@ export function LiveOverviewPage() {
               </div>
             </div>
 
-            <div className="h-44 overflow-y-auto space-y-2.5 pr-1">
+            <div className="h-80 overflow-y-auto space-y-2.5 pr-1">
               {voice.map((entry, idx) => {
                 const isOp = entry.speaker === "operator";
                 return (

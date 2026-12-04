@@ -11,7 +11,13 @@ import { useHmi } from "../store/HmiContext";
 const PAGE_SIZE = 19;
 
 const LEVEL_BADGE: Record<Severity, string> = {
-  INFO: "border-[#94a3b8] bg-[#f8fafc] text-[#334155]",
+  INFO: "border-[#22c55e] bg-white text-[#15803d]",
+  WARN: "border-[#f59e0b] bg-[#fffbeb] text-[#b45309]",
+  CRITICAL: "border-[#ef4444] bg-[#fef2f2] text-[#b91c1c]",
+};
+
+const SOURCE_BADGE: Record<Severity, string> = {
+  INFO: "border-[#cbd5e1] bg-[#f8fafc] text-[#334155]",
   WARN: "border-[#f59e0b] bg-[#fffbeb] text-[#b45309]",
   CRITICAL: "border-[#ef4444] bg-[#fef2f2] text-[#b91c1c]",
 };
@@ -30,6 +36,8 @@ export function EventLogsPage() {
 
   const [searchInput, setSearchInput] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [selectedSeverities, setSelectedSeverities] = useState<Severity[]>([]);
+  const [selectedSource, setSelectedSource] = useState("");
   const [page, setPage] = useState(1);
 
   const [data, setData] = useState<LogPage | null>(null);
@@ -46,20 +54,29 @@ export function EventLogsPage() {
     return () => window.clearTimeout(t);
   }, [searchInput]);
 
+  function toggleSeverity(sev: Severity) {
+    setSelectedSeverities((prev) =>
+      prev.includes(sev) ? prev.filter((s) => s !== sev) : [...prev, sev],
+    );
+    setPage(1);
+  }
+
   const filters: LogFilters = useMemo(
     () => ({
       page,
       pageSize: PAGE_SIZE,
-      severity: [],
-      source: "",
+      severity: selectedSeverities,
+      source: selectedSource,
       search: debouncedSearch,
     }),
-    [page, debouncedSearch],
+    [page, selectedSeverities, selectedSource, debouncedSearch],
   );
+
+  const liveRefreshTick = page === 1 ? liveEvents.length : 0;
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
+    setLoading((prev) => prev || data === null);
     api
       .logs(filters)
       .then((res) => {
@@ -83,7 +100,7 @@ export function EventLogsPage() {
     return () => {
       cancelled = true;
     };
-  }, [filters, requestedId, liveEvents.length]);
+  }, [filters, requestedId, liveRefreshTick]);
 
   useEffect(() => {
     if (!requestedId) return;
@@ -112,20 +129,76 @@ export function EventLogsPage() {
   const t = selected?.telemetry ?? {};
   const hasSnapshot = selected ? selected.has_snapshot || Boolean(snapshotsReady[selected.id]) : false;
 
+  const telemetryRows: Array<{ label: string; value: string }> = [];
+  if (typeof t.belt_speed_mms === "number")
+    telemetryRows.push({ label: "Speed:", value: `${fmtNumber(t.belt_speed_mms, 0)} mm/s` });
+  if (typeof t.motor_load_pct === "number")
+    telemetryRows.push({ label: "Motor Load:", value: `${fmtNumber(t.motor_load_pct, 1)}%` });
+  if (typeof t.motor_temp_c === "number")
+    telemetryRows.push({ label: "Motor Temp:", value: `${fmtNumber(t.motor_temp_c, 1)} °C` });
+  if (typeof t.encoder_ppr === "number")
+    telemetryRows.push({ label: "Rotary Encoder:", value: `${fmtNumber(t.encoder_ppr, 0)} PPR` });
+  if (typeof t.pe_clear === "boolean")
+    telemetryRows.push({ label: "Photoelectric Sensor:", value: t.pe_clear ? "Clear" : "Blocked" });
+  if (typeof t.motor_current_a === "number")
+    telemetryRows.push({ label: "Current Sensor:", value: `${fmtNumber(t.motor_current_a, 2)} A` });
+  if (typeof t.ambient_temp_c === "number")
+    telemetryRows.push({ label: "Temperature Sensor:", value: `Ambient ${fmtNumber(t.ambient_temp_c, 0)} °C` });
+
   return (
     <div className="min-h-[calc(100vh-56px)] flex flex-col">
       <StationBar
         left={
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-            <input
-              type="search"
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Search events, PCB IDs..."
-              aria-label="Search event logs"
-              className="h-[34px] w-60 sm:w-72 rounded-[2px] border border-[#b8c4d4] bg-white pl-8 pr-3 font-mono text-xs text-slate-800 placeholder:text-slate-400 focus:border-[#1e3a8a] focus:outline-none"
-            />
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <input
+                type="search"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder="Search events, PCB IDs..."
+                aria-label="Search event logs"
+                className="h-[34px] w-56 sm:w-64 rounded-[2px] border border-[#b8c4d4] bg-white pl-8 pr-3 font-mono text-xs text-slate-800 placeholder:text-slate-400 focus:border-[#1e3a8a] focus:outline-none"
+              />
+            </div>
+
+            <div className="flex items-center gap-1" role="group" aria-label="Severity filter">
+              {(["INFO", "WARN", "CRITICAL"] as Severity[]).map((sev) => {
+                const active = selectedSeverities.includes(sev);
+                return (
+                  <button
+                    key={sev}
+                    type="button"
+                    onClick={() => toggleSeverity(sev)}
+                    className={clsx(
+                      "h-[34px] rounded-[2px] border px-2.5 font-mono text-[10px] font-bold transition-colors",
+                      active
+                        ? LEVEL_BADGE[sev]
+                        : "border-[#cbd5e1] bg-white text-slate-500 hover:bg-slate-50",
+                    )}
+                  >
+                    {sev}
+                  </button>
+                );
+              })}
+            </div>
+
+            <select
+              value={selectedSource}
+              onChange={(e) => {
+                setSelectedSource(e.target.value);
+                setPage(1);
+              }}
+              aria-label="Filter by source"
+              className="h-[34px] rounded-[2px] border border-[#b8c4d4] bg-white px-2.5 font-mono text-xs text-slate-800 focus:border-[#1e3a8a] focus:outline-none"
+            >
+              <option value="">All Sources</option>
+              <option value="voice">Voice</option>
+              <option value="operator">Operator</option>
+              <option value="system">System</option>
+              <option value="sensor">Sensor</option>
+              <option value="camera">Camera</option>
+            </select>
           </div>
         }
         right={
@@ -175,6 +248,7 @@ export function EventLogsPage() {
                   data.items.map((item) => {
                     const isSelected = selected?.id === item.id;
                     const isCrit = item.severity === "CRITICAL";
+                    const isWarn = item.severity === "WARN";
                     return (
                       <tr
                         key={item.id}
@@ -185,28 +259,45 @@ export function EventLogsPage() {
                         }}
                         className={clsx(
                           "cursor-pointer transition-colors",
-                          isSelected
-                            ? isCrit
-                              ? "bg-[#fdecec] text-[#b91c1c] border-l-4 border-l-[#dc2626]"
-                              : "bg-[#eff6ff] text-[#0f172a] border-l-4 border-l-[#1e3a8a]"
-                            : "hover:bg-slate-50 text-[#0f172a]",
+                          isCrit
+                            ? clsx(
+                                "bg-[#fdecec] hover:bg-[#fbdada] text-[#b91c1c]",
+                                isSelected && "border-l-4 border-l-[#dc2626]",
+                              )
+                            : isWarn
+                              ? clsx(
+                                  "bg-[#fffbeb] hover:bg-[#fef3c7] text-[#b45309]",
+                                  isSelected && "border-l-4 border-l-[#d97706]",
+                                )
+                              : isSelected
+                                ? "bg-[#eff6ff] text-[#0f172a] border-l-4 border-l-[#1e3a8a]"
+                                : "bg-white hover:bg-slate-50 text-[#0f172a]",
                         )}
                       >
-                        <td className="px-4 py-2.5 whitespace-nowrap tabular opacity-85">{fmtClockUtc(item.ts)}</td>
-                        <td className="px-3 py-2.5 text-center whitespace-nowrap">
+                        <td className="px-4 py-3 whitespace-nowrap tabular opacity-85">{fmtClockUtc(item.ts)}</td>
+                        <td className="px-3 py-3 text-center whitespace-nowrap">
                           <span
                             className={clsx(
-                              "inline-block min-w-[70px] rounded-[2px] border px-2 py-0.5 text-[10px] font-bold",
+                              "inline-block min-w-[74px] rounded-[2px] border px-2 py-0.5 text-[11px] font-bold",
                               LEVEL_BADGE[item.severity],
                             )}
                           >
                             {item.severity}
                           </span>
                         </td>
-                        <td className={clsx("px-3 py-2.5", isSelected && isCrit && "font-bold")}>
+                        <td className={clsx("px-3 py-3", isCrit && "font-bold")}>
                           {item.description}
                         </td>
-                        <td className="px-4 py-2.5 text-right whitespace-nowrap opacity-85">{item.source}</td>
+                        <td className="px-4 py-3 text-right whitespace-nowrap">
+                          <span
+                            className={clsx(
+                              "inline-block min-w-[84px] text-center rounded-[2px] border px-2.5 py-0.5 text-[11px] font-semibold capitalize",
+                              SOURCE_BADGE[item.severity],
+                            )}
+                          >
+                            {item.source}
+                          </span>
+                        </td>
                       </tr>
                     );
                   })
@@ -311,69 +402,33 @@ export function EventLogsPage() {
                   <span className="font-bold text-[#0f172a]">{selected?.source ?? "--"}</span>
                 </div>
 
-                <div className="pt-2 space-y-1.5">
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-slate-500">Speed:</span>
-                    <span className="font-bold text-[#0f172a] tabular">
-                      {typeof t.belt_speed_mms === "number" ? `${fmtNumber(t.belt_speed_mms, 0)} mm/s` : "--"}
-                    </span>
+                {telemetryRows.length > 0 && (
+                  <div className="pt-2 space-y-1.5">
+                    {telemetryRows.map((row) => (
+                      <div key={row.label} className="flex items-center justify-between gap-3">
+                        <span className="text-slate-500">{row.label}</span>
+                        <span className="font-bold text-[#0f172a] tabular">{row.value}</span>
+                      </div>
+                    ))}
                   </div>
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-slate-500">Motor Load:</span>
-                    <span className="font-bold text-[#0f172a] tabular">
-                      {typeof t.motor_load_pct === "number" ? `${fmtNumber(t.motor_load_pct, 1)}%` : "--"}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-slate-500">Motor Temp:</span>
-                    <span className="font-bold text-[#0f172a] tabular">
-                      {typeof t.motor_temp_c === "number" ? `${fmtNumber(t.motor_temp_c, 1)} °C` : "--"}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-slate-500">Rotary Encoder:</span>
-                    <span className="font-bold text-[#0f172a] tabular">
-                      {typeof t.encoder_ppr === "number" ? `${fmtNumber(t.encoder_ppr, 0)} PPR` : "--"}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-slate-500">Photoelectric Sensor:</span>
-                    <span className="font-bold text-[#0f172a]">
-                      {typeof t.pe_clear === "boolean" ? (t.pe_clear ? "Clear" : "Blocked") : "--"}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-slate-500">Current Sensor:</span>
-                    <span className="font-bold text-[#0f172a] tabular">
-                      {typeof t.motor_current_a === "number" ? `${fmtNumber(t.motor_current_a, 2)} A` : "--"}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-slate-500">Temperature Sensor:</span>
-                    <span className="font-bold text-[#0f172a] tabular">
-                      {typeof t.ambient_temp_c === "number" ? `Ambient ${fmtNumber(t.ambient_temp_c, 0)} °C` : "--"}
-                    </span>
-                  </div>
-                </div>
+                )}
               </div>
 
-              {/* Visual Evidence Snapshot */}
-              <div className="space-y-2">
-                <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                  VISUAL EVIDENCE SNAPSHOT
-                </div>
-                <div className="aspect-[16/10] w-full overflow-hidden rounded-[2px] border border-[#94a3b8] bg-[#0b1320] flex items-center justify-center">
-                  {selected && hasSnapshot ? (
+              {/* Visual Evidence Snapshot (only when attached) */}
+              {selected && hasSnapshot && (
+                <div className="space-y-2">
+                  <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                    VISUAL EVIDENCE SNAPSHOT
+                  </div>
+                  <div className="aspect-[16/10] w-full overflow-hidden rounded-[2px] border border-[#94a3b8] bg-[#0b1320] flex items-center justify-center">
                     <img
                       src={api.snapshotUrl(selected.id)}
                       alt={`Snapshot for ${selected.id}`}
                       className="h-full w-full object-contain"
                     />
-                  ) : (
-                    <span className="font-mono text-[11px] text-slate-400">No snapshot attached</span>
-                  )}
+                  </div>
                 </div>
-              </div>
+              )}
 
               {/* Telemetry Payload */}
               <div className="space-y-2">

@@ -6,13 +6,17 @@ import asyncio
 from collections import deque
 import logging
 import time
+from typing import Any, Callable
 import uuid
 
+from schemas.fsm import Action
 from slm_pipeline.config import SlmConfig
 from slm_pipeline.contracts import (
     Clock,
     EventSink,
     FsmPort,
+    IntentClass,
+    IntentScore,
     LlmClient,
     LlmError,
     Outcome,
@@ -25,7 +29,8 @@ from slm_pipeline.prompt import PromptBuilder, sanitize
 from slm_pipeline.scorer import LabelScorer
 from slm_pipeline.supervisor import SlmSupervisor
 from slm_pipeline.tee import SlmTee
-from slm_pipeline.validator import OutputValidator
+from slm_pipeline.v2kd import V2kdAdapter
+from slm_pipeline.validator import OutputValidator, ValidationResult
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -47,6 +52,8 @@ class SlmAdmission:
         sink: EventSink,
         clock: Clock,
         logger: logging.Logger | None = None,
+        v2kd_adapter: V2kdAdapter | None = None,
+        telemetry_provider: Callable[[], dict[str, Any] | None] | None = None,
     ) -> None:
         self._cfg = cfg
         self._fsm = fsm
@@ -60,6 +67,8 @@ class SlmAdmission:
         self._sink = sink
         self._clock = clock
         self._logger = logger or _LOGGER
+        self._v2kd = v2kd_adapter
+        self._telemetry_provider = telemetry_provider
 
         # Deduplication LRU: last 64 event_ids
         self._recent_event_ids: deque[str] = deque(maxlen=64)
@@ -217,46 +226,15 @@ class SlmAdmission:
 
         try:
             async with asyncio.timeout(remaining_ms / 1000.0):
-                if self._cfg.raw_passthrough:
-                    raw_prompt = (
-                        f"<|im_start|>user\n{sanitized_text}<|im_end|>\n"
-                        "<|im_start|>assistant\n<think>\n\n</think>\n\n"
+                if self._cfg.decode_mode == "v2kd_chat" and self._v2kd is not None:
+                    await self._execute_v2kd(
+                        req_id=req_id,
+                        ev=ev,
+                        slm_req=slm_req,
+                        snap_prompt=snap_prompt,
+                        admit_latency_ms=admit_latency_ms,
+                        ack_task=ack_task,
                     )
-                    prefill_start_ns = self._clock.now_mono_ns()
-                    reply = (
-                        await self._client.generate(
-                            raw_prompt,
-                            max_tokens=96,
-                            temperature=0.2,
-                            stop=["<|im_end|>"],
-                            timeout_s=self._cfg.llama.request_timeout_ms / 1000.0,
-                        )
-                    ).strip()
-                    prefill_end_ns = self._clock.now_mono_ns()
-                    prefill_gen_ms = (prefill_end_ns - prefill_start_ns) / 1_000_000.0
-                    total_ms = (prefill_end_ns - ev.ingested_mono_ns) / 1_000_000.0
-                    if reply:
-                        await self._speaker.say("RAW_RESPONSE", text=reply)
-                    else:
-                        await self._speaker.say("CLARIFY_NONE")
-                    await self._sink.publish(
-                        SlmResult(
-                            request_id=req_id,
-                            outcome=Outcome.ANSWER if reply else Outcome.NO_COMMAND,
-                            reason="RAW_PASSTHROUGH",
-                            state_at_prompt=snap_prompt.state,
-                            state_at_decision=self._fsm.snapshot().state,
-                            latency_ms={
-                                "admit": admit_latency_ms,
-                                "prefill_gen": prefill_gen_ms,
-                                "validate": 0.0,
-                                "total": total_ms,
-                            },
-                            model_id="qwen3",
-                            prompt_version=self._prompt_builder.version,
-                        )
-                    )
-                    self._supervisor.report_success(total_ms)
                     return
 
                 # 1. Build prompt
@@ -375,7 +353,145 @@ class SlmAdmission:
             except asyncio.CancelledError:
                 pass
 
+    async def _execute_v2kd(
+        self,
+        *,
+        req_id: str,
+        ev: UtteranceUnmatched,
+        slm_req: SlmRequest,
+        snap_prompt: Any,
+        admit_latency_ms: float,
+        ack_task: asyncio.Task[None],
+    ) -> None:
+        """Execute slm_v2kd ChatML + <tool_call> + tool_guard flow."""
+        assert self._v2kd is not None
+        telemetry = self._telemetry_provider() if self._telemetry_provider else None
+        prompt = self._v2kd.build_prompt(slm_req.text, snap_prompt.state, telemetry)
+
+        gen_start_ns = self._clock.now_mono_ns()
+        raw_text = await self._client.generate(
+            prompt,
+            max_tokens=self._cfg.v2kd.max_tokens,
+            temperature=self._cfg.v2kd.temperature,
+            stop=["<|im_end|>"],
+            timeout_s=self._cfg.llama.request_timeout_ms / 1000.0,
+        )
+        gen_end_ns = self._clock.now_mono_ns()
+        prefill_gen_ms = (gen_end_ns - gen_start_ns) / 1_000_000.0
+
+        parsed = self._v2kd.parse_and_guard(raw_text, slm_req.text, snap_prompt.state)
+        snap_decision = self._fsm.snapshot()
+        action_request_id: str | None = None
+        outcome = Outcome.ANSWER
+        label: str | None = None
+        intent_class: IntentClass | None = None
+        reason = parsed.guard_reason or "V2KD_REPLY"
+
+        if parsed.call is None:
+            ack_task.cancel()
+            if parsed.guard_reason:
+                outcome = Outcome.NO_COMMAND
+            reply = parsed.reply_text or "Sorry, I can only help with the conveyor line."
+            await self._speaker.say("RAW_TEXT", text=reply)
+        else:
+            mapped = self._v2kd.map_tool_to_action(parsed.call, snap_decision.state)
+            if mapped is not None:
+                action, setpoint = mapped
+                label = action.value
+                intent_class = (
+                    IntentClass.DEENERGIZE
+                    if action in (Action.STOP, Action.PAUSE)
+                    else IntentClass.RECOVERY
+                    if action == Action.RECOVER
+                    else IntentClass.PARAM
+                    if action == Action.SET_SPEED
+                    else IntentClass.ENERGIZE
+                )
+                if action in (Action.START, Action.RESUME) and setpoint is not None and setpoint < 50:
+                    # v2kd was trained on RPM (e.g. 20-40); let orchestrator use default setpoint_mms
+                    setpoint = None
+
+                if action not in snap_decision.permitted:
+                    ack_task.cancel()
+                    outcome = Outcome.ILLEGAL_STATE
+                    reason = "ILLEGAL_STATE"
+                    await self._speaker.say("ILLEGAL_ACTION", action=action.value, state=snap_decision.state)
+                else:
+                    vr = ValidationResult(
+                        outcome=Outcome.ACTION,
+                        label=label,
+                        intent_class=intent_class,
+                        action=action,
+                        params={"setpoint_mms": setpoint} if setpoint is not None else {},
+                        reason=parsed.guard_reason or "V2KD_TOOL_CALL",
+                    )
+                    syn_score = IntentScore(
+                        label_probs={label: 1.0},
+                        mass=1.0,
+                        top=[(label, 1.0)],
+                        p1=1.0,
+                        p2=0.0,
+                        margin=1.0,
+                    )
+                    ack_task.cancel()
+                    action_request_id = await self._tee.run(
+                        vr, slm_req, syn_score, snap_decision, f"v2kd-{self._cfg.v2kd.short_variant}"
+                    )
+                    outcome = Outcome.ACTION
+                    reason = vr.reason
+            else:
+                # Read-only / auxiliary tool: return live facts and run 2nd generation turn
+                tool_facts: dict[str, Any] = {
+                    "ok": True,
+                    "tool": parsed.call.get("name"),
+                    "state": snap_decision.state.upper(),
+                }
+                if telemetry:
+                    tool_facts.update(telemetry)
+                follow_prompt = self._v2kd.build_tool_followup(prompt, parsed.raw_text, tool_facts)
+                follow_raw = await self._client.generate(
+                    follow_prompt,
+                    max_tokens=self._cfg.v2kd.max_tokens,
+                    temperature=self._cfg.v2kd.temperature,
+                    stop=["<|im_end|>"],
+                    timeout_s=self._cfg.llama.request_timeout_ms / 1000.0,
+                )
+                reply = self._v2kd.clean_reply(follow_raw) or "Status checked."
+                ack_task.cancel()
+                await self._speaker.say("RAW_TEXT", text=reply)
+                outcome = Outcome.ANSWER
+                label = str(parsed.call.get("name"))
+                intent_class = IntentClass.INFO
+                reason = "V2KD_TOOL_INFO"
+
+        total_ms = (self._clock.now_mono_ns() - ev.ingested_mono_ns) / 1_000_000.0
+        await self._sink.publish(
+            SlmResult(
+                request_id=req_id,
+                outcome=outcome,
+                label=label,
+                intent_class=intent_class,
+                p1=1.0,
+                margin=1.0,
+                reason=reason,
+                state_at_prompt=snap_prompt.state,
+                state_at_decision=snap_decision.state,
+                latency_ms={
+                    "admit": admit_latency_ms,
+                    "prefill_gen": prefill_gen_ms,
+                    "validate": 0.0,
+                    "total": total_ms,
+                },
+                model_id="qwen3-v2kd",
+                prompt_version=f"v2kd-{self._cfg.v2kd.short_variant}",
+                action_request_id=action_request_id,
+            )
+        )
+        self._supervisor.report_success(total_ms)
+
     async def _ack_timer(self, delay_s: float) -> None:
+        if delay_s <= 0:
+            return
         try:
             await asyncio.sleep(delay_s)
             await self._speaker.say("WORKING")

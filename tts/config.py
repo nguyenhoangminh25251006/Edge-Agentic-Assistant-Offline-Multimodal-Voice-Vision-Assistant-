@@ -10,12 +10,12 @@ from pathlib import Path
 # Base paths
 PIPELINE_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = PIPELINE_DIR.parent
-MODELS_DIR = PROJECT_ROOT / "models"
+MODELS_DIR = PROJECT_ROOT / "volumes" / "model_weights"
 TEST_INPUT_DIR = PIPELINE_DIR / "tests" / "test_input"
 
 # Piper model paths
-DEFAULT_PIPER_MODEL = os.path.expanduser("~/.cache/piper/en_US-lessac-low.onnx")
-DEFAULT_PIPER_CONFIG = os.path.expanduser("~/.cache/piper/en_US-lessac-low.onnx.json")
+DEFAULT_PIPER_MODEL = str(MODELS_DIR / "tts" / "en_US-lessac-low.onnx")
+DEFAULT_PIPER_CONFIG = str(MODELS_DIR / "tts" / "en_US-lessac-low.onnx.json")
 
 PIPER_MODEL_PATH = os.getenv("PIPER_MODEL_PATH", os.getenv("PROD_PIPER_MODEL_PATH", DEFAULT_PIPER_MODEL))
 PIPER_CONFIG_PATH = os.getenv("PIPER_CONFIG_PATH", os.getenv("PROD_PIPER_CONFIG_PATH", DEFAULT_PIPER_CONFIG))

@@ -238,7 +238,7 @@ class HmiPublisher:
             temp_status = "fault"
         else:
             temp_c = round(float(frame.temp_c10) / 10.0, 1)
-            temp_status = "ok"
+            temp_status = "fault" if temp_c >= float(max_temp_c) else "ok"
 
         current_status = "ok" if sensors_ok else "fault"
         encoder_status = "ok" if encoder_ok else "fault"
@@ -324,6 +324,10 @@ class HmiPublisher:
         """Emit ``hmi.event`` matching ``HmiEvent``."""
         if reason_code == "MOTOR_OVERLOAD":
             self._latched_faults.add("motor_driver")
+        elif reason_code == "OVERTEMP":
+            self._latched_faults.add("temperature_sensor")
+        elif reason_code == "SENSOR_LOSS":
+            self._latched_faults.update(("current_sensor", "temperature_sensor"))
         sev = severity.upper()
         if sev not in ("INFO", "WARN", "CRITICAL"):
             sev = "INFO"

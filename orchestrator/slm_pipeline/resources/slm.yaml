@@ -1,11 +1,16 @@
 slm:
   enabled: true
-  raw_passthrough: true
-  max_total_ms: 6000
-  ack_after_ms: 1200
+  max_total_ms: 10000
+  ack_after_ms: 0
   rate_limit_per_min: 12
   unavailable_speak_cooldown_s: 60
-  decode_mode: label_logprob
+  decode_mode: v2kd_chat
+  v2kd:
+    sys_prompt_file: "sys_v2kd.txt"
+    chat_template_file: "qwen3_compact.jinja"
+    short_variant: "2"
+    max_tokens: 160
+    temperature: 0.0
   llama:
     base_url: "http://localhost:8080"
     connect_timeout_ms: 500

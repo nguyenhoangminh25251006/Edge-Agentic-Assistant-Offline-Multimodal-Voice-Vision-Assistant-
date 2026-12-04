@@ -5,6 +5,7 @@ __pycache__/
 *.egg-info/
 build/
 dist/
+!hmi-web/frontend/dist/
 .pytest_cache/
 .ruff_cache/
 .hypothesis/
@@ -21,3 +22,5 @@ architecture/
 report/
 .pip-tmp/
 .venv-wsl/
+volumes/model_weights/
+volumes/model_weights.zip

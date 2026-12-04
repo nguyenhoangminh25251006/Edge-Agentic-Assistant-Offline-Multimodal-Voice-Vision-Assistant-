@@ -1,0 +1,22 @@
+{#- v2k: chat template gọn cho model đã fine-tune (layout C: danh sách tool nằm trong system, không truyền "tools").
+    So với qwen3_cachefix.jinja: bỏ khối <think></think> rỗng ở mỗi lượt trợ lý (4 token) và kết quả tool là
+    <|im_start|>tool ... thay cho <|im_start|>user <tool_response> ... </tool_response> (4 token).
+    Mỗi lượt trợ lý render y như lúc sinh -> prompt cache chỉ nối thêm. -#}
+{%- for message in messages %}
+    {%- if message.content is string %}
+        {%- set content = message.content %}
+    {%- else %}
+        {%- set content = '' %}
+    {%- endif %}
+    {%- if message.role == "assistant" %}
+        {%- if '</think>' in content %}
+            {%- set content = content.split('</think>')[-1].lstrip('\n') %}
+        {%- endif %}
+        {{- '<|im_start|>assistant\n' + content + '<|im_end|>\n' }}
+    {%- else %}
+        {{- '<|im_start|>' + message.role + '\n' + content + '<|im_end|>\n' }}
+    {%- endif %}
+{%- endfor %}
+{%- if add_generation_prompt %}
+    {{- '<|im_start|>assistant\n' }}
+{%- endif %}

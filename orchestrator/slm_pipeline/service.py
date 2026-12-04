@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 import yaml
 
 from schemas.fsm import Action
@@ -25,6 +25,7 @@ from slm_pipeline.prompt import PromptBuilder
 from slm_pipeline.scorer import LabelScorer, LabelSpec
 from slm_pipeline.supervisor import SlmSupervisor
 from slm_pipeline.tee import SlmTee
+from slm_pipeline.v2kd import V2kdAdapter
 from slm_pipeline.validator import OutputValidator
 
 _LOGGER = logging.getLogger(__name__)
@@ -50,6 +51,7 @@ class SlmService:
         client: LlmClient | None = None,
         resource_dir: Path | None = None,
         logger: logging.Logger | None = None,
+        telemetry_provider: Callable[[], dict[str, Any] | None] | None = None,
     ) -> None:
         self._cfg = cfg or SlmConfig.default()
         self._fsm = fsm
@@ -60,10 +62,12 @@ class SlmService:
         self._custom_client = client
         self._resource_dir = resource_dir or (Path(__file__).parent / "resources")
         self._logger = logger or _LOGGER
+        self._telemetry_provider = telemetry_provider
 
         self._labels: list[LabelSpec] = []
         self._phrases: dict[str, str] = {}
         self._prompt_static: str = ""
+        self._v2kd: V2kdAdapter | None = None
 
         self._prompt_builder: PromptBuilder | None = None
         self._scorer: LabelScorer | None = None
@@ -124,6 +128,13 @@ class SlmService:
             self._cfg.max_total_ms,
         )
 
+        if self._cfg.decode_mode == "v2kd_chat":
+            try:
+                self._v2kd = V2kdAdapter.from_resources(self._resource_dir, self._cfg.v2kd)
+            except Exception as exc:
+                self._logger.error("Failed to load v2kd resources: %s", exc)
+                return False
+
         # 3. Create or use client
         if self._custom_client is not None:
             self._client = self._custom_client
@@ -134,12 +145,13 @@ class SlmService:
                 request_timeout_s=self._cfg.llama.request_timeout_ms / 1000.0,
             )
 
-        # 4. Verify labels tokenization
-        ok, token_failures = await self._scorer.verify_labels(self._client)
-        if not ok:
-            self._logger.error("Startup label verification failed: %s", token_failures)
-            # Pipeline is marked disabled
-            return False
+        # 4. Verify labels tokenization (only needed for label_logprob mode)
+        if self._cfg.decode_mode != "v2kd_chat":
+            ok, token_failures = await self._scorer.verify_labels(self._client)
+            if not ok:
+                self._logger.error("Startup label verification failed: %s", token_failures)
+                # Pipeline is marked disabled
+                return False
 
         # 5. Build supervisor & admission
         if self._sink and self._fsm and self._bus and self._speaker:
@@ -161,6 +173,7 @@ class SlmService:
                 self._clock,
                 enabled=self._cfg.enabled,
                 logger=self._logger.getChild("supervisor"),
+                decode_mode=self._cfg.decode_mode,
             )
             self._admission = SlmAdmission(
                 self._cfg,
@@ -175,6 +188,8 @@ class SlmService:
                 self._sink,
                 self._clock,
                 logger=self._logger.getChild("admission"),
+                v2kd_adapter=self._v2kd,
+                telemetry_provider=self._telemetry_provider,
             )
 
             # 6. Initial Canary probe
