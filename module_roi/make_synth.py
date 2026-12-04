@@ -68,9 +68,10 @@ def place(bg, patch, pmask, corners):
     rp = cv2.warpAffine(patch, M, (nw, nh), flags=cv2.INTER_LINEAR)
     rm = cv2.warpAffine(pmask, M, (nw, nh), flags=cv2.INTER_LINEAR)
     rc = cv2.transform(corners[None], M)[0]
-    # top-left of the rotated patch in the frame; allow the board to hang out of view
-    ox = random.randint(-nw // 2, W - nw // 2)
-    oy = random.randint(-nh // 2, H - nh // 2)
+    # top-left of the rotated patch in the frame; the board may hang far out of view, so that frames with only
+    # the end of a board (USB connector and ICs, no module) are negatives (v3 put boxes on those, 4 Dec)
+    ox = random.randint(-int(nw * 0.85), W - int(nw * 0.15))
+    oy = random.randint(-int(nh * 0.85), H - int(nh * 0.15))
     out = bg.astype(np.float32)
     # soft shadow, like the lamp throws on the belt
     sdx, sdy = random.randint(-12, 12), random.randint(-12, 12)

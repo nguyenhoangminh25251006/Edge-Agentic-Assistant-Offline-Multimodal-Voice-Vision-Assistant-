@@ -25,7 +25,22 @@ def letterbox(img, size=640):
     return out, r, left, top
 
 
-def detect(sess, img, conf=0.5):
+def footprint_ok(box, img_w, img_h, min_side=90):
+    """The camera is fixed, so the module footprint is about 130 x 140 px (8.2 px/mm); 90 px leaves room for the
+    0.75x scale. A box cut by the frame edge keeps the side along that edge (the belt moves along y). This drops
+    boxes on the USB-UART chip of a board whose module is still out of view (v4 belt run, 4 Dec)."""
+    x0, y0, x1, y1 = box
+    tb, lr = y0 < 3 or y1 > img_h - 3, x0 < 3 or x1 > img_w - 3
+    if tb and lr:
+        return True
+    if tb:
+        return x1 - x0 >= min_side
+    if lr:
+        return y1 - y0 >= min_side
+    return min(x1 - x0, y1 - y0) >= min_side
+
+
+def detect(sess, img, conf=0.5, min_side=90):
     size = sess.get_inputs()[0].shape[2]  # 640, or smaller if exported with a smaller imgsz
     x, r, left, top = letterbox(img, size if isinstance(size, int) else 640)
     t = x[:, :, ::-1].transpose(2, 0, 1)[None].astype(np.float32) / 255
@@ -37,6 +52,8 @@ def detect(sess, img, conf=0.5):
     cx, cy, w, h = out[:4, i]
     x0, y0 = (cx - w / 2 - left) / r, (cy - h / 2 - top) / r
     x1, y1 = (cx + w / 2 - left) / r, (cy + h / 2 - top) / r
+    if min_side and not footprint_ok((x0, y0, x1, y1), img.shape[1], img.shape[0], min_side):
+        return None
     return float(x0), float(y0), float(x1), float(y1), float(s[i])
 
 
@@ -52,7 +69,8 @@ def main():
     ap.add_argument("--frames", required=True)
     ap.add_argument("--gt", type=float, nargs=4)
     ap.add_argument("--empty", action="store_true", help="frames contain no board")
-    ap.add_argument("--gt-json", help="per-frame boxes, null = no shield in view")
+    ap.add_argument("--gt-json", help="per-frame boxes, null = no module in view")
+    ap.add_argument("--min-side", type=int, default=90, help="footprint size check in px, 0 = off")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     so = ort.SessionOptions()
@@ -67,7 +85,7 @@ def main():
     for k, p in enumerate(files):
         img = cv2.imread(str(p))
         t0 = time.perf_counter()
-        d = detect(sess, img)
+        d = detect(sess, img, min_side=a.min_side)
         lat.append((time.perf_counter() - t0) * 1000)
         if d:
             found += 1
