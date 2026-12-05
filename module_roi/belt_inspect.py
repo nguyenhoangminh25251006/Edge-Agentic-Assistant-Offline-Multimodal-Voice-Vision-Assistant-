@@ -84,7 +84,7 @@ def live(a):
         sys.exit("no HELLO_ACK from the MCU")
     time.sleep(0.2)
     if lk.telem.get("state") == 3:
-        cmd(lk, b03.CLEAR_FAULT, b03.p_cmd)
+        print("clear fault", cmd(lk, b03.CLEAR_FAULT, b03.p_cmd, 500))
     r = cmd(lk, b03.RUN, b03.p_run, 500, 0, a.speed)
     if not r or r[0] != 0:
         lk.running = False
