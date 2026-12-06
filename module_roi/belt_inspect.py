@@ -1,6 +1,6 @@
 """Belt + shield check. The belt runs; when a board's module reaches the middle of the view the belt STOPs, the
 standing board is judged on 15 sharp frames (shield on / off, shield_check.py), the verdict is printed and the belt
-runs on to the next board (continuous; --hold-on-fail keeps it stopped on FAIL instead). Ctrl+C stops the belt;
+runs on to the next board (continuous; --hold-on-fail keeps it stopped on FAIL instead). Ctrl+C (or q in the --show window) stops the belt;
 --max-s limits the belt running time. Replay mode (--frames) judges a recorded run without stopping.
 
     python belt_inspect.py --onnx best_416.onnx --pi-dir <embedded branch>/embedded/pi --link COM6
@@ -54,6 +54,21 @@ def replay(a):
             print(Path(f).name, "->", v, "(%d of %d votes shield on)" % (sum(ins.votes), len(ins.votes)))
 
 
+def show(img, d, full, state, last, stop_y):
+    """Camera window: module box, stop line, belt state, last verdict. Returns True when q is pressed."""
+    h, w = img.shape[:2]
+    cv2.line(img, (0, int(stop_y)), (w, int(stop_y)), (0, 200, 255), 1)
+    if d is not None:
+        col = (0, 200, 0) if full else (200, 200, 200)
+        cv2.rectangle(img, (int(d[0]), int(d[1])), (int(d[2]), int(d[3])), col, 2)
+    cv2.putText(img, state, (10, 25), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
+    if last:
+        col = (0, 200, 0) if last.startswith("PASS") else (0, 0, 255)
+        cv2.putText(img, last, (10, 55), cv2.FONT_HERSHEY_SIMPLEX, 0.8, col, 2)
+    cv2.imshow("belt inspect (q = stop)", img)
+    return cv2.waitKey(1) & 0xFF == ord("q")
+
+
 def live(a):
     sys.path.insert(0, a.pi_dir)
     import b03
@@ -98,6 +113,7 @@ def live(a):
     state = "run"  # run -> settle -> judge -> (PASS) leave -> run   |   (FAIL) hold
     t_state, votes, gone = t0, [], 0
     prev_cy = 1e9  # at start, a board already under the camera counts as coming from below
+    last = ""  # last verdict, shown in the window
 
     def frame():
         nonlocal n
@@ -142,6 +158,7 @@ def live(a):
                         return
                     verdict = "PASS" if sum(votes) > len(votes) / 2 else "FAIL"
                     print(f"{now - t0:5.1f} s  {verdict} ({sum(votes)} of {len(votes)} frames shield on)")
+                    last = f"{verdict} ({sum(votes)}/{len(votes)})"
                     if verdict == "FAIL" and a.hold_on_fail:
                         print("shield missing: belt held, board under the camera")
                         return
@@ -154,11 +171,16 @@ def live(a):
                 gone = 0 if full else gone + 1
                 if gone >= 5:  # this board's module is out of sight (two modules never fit in the view at once)
                     state, prev_cy = "run", None
+            if a.show and show(img, d, full, state, last, a.stop_y):
+                print("q pressed, STOP")
+                return
     finally:
         if state in ("run", "leave"):
             cmd(lk, b03.STOP, b03.p_stop, 500)
         lk.running = False
         cap.release()
+        if a.show:
+            cv2.destroyAllWindows()
 
 
 def main():
@@ -175,6 +197,7 @@ def main():
                     "(the belt moves towards -y; 240 = middle, +26 px for the stopping ramp at 13 mm/s)")
     ap.add_argument("--settle-s", type=float, default=1.0, help="wait after STOP before judging")
     ap.add_argument("--save-dir", help="also save every frame here")
+    ap.add_argument("--show", action="store_true", help="camera window with the module box and verdict (q stops)")
     a = ap.parse_args()
     replay(a) if a.frames else live(a)
 
