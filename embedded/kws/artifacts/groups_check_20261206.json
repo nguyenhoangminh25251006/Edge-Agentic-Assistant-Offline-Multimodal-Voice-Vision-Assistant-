@@ -1,0 +1,110 @@
+{
+ "model": "artifacts\\kws_tcres8.tflite",
+ "thr": 0.95,
+ "groups": {
+  "Hindi (L2-ARCTIC)": {
+   "wake_n": 42,
+   "miss": 4,
+   "neg_n": 225,
+   "fa": 3,
+   "miss_pct": 9.523809523809524,
+   "fa_pct": 1.3333333333333333
+  },
+  "INMP441 replay: Hindi (L2-ARCTIC)": {
+   "wake_n": 39,
+   "miss": 4,
+   "neg_n": 96,
+   "fa": 0,
+   "miss_pct": 10.256410256410257,
+   "fa_pct": 0.0
+  },
+  "INMP441 replay: Korean (L2-ARCTIC)": {
+   "wake_n": 60,
+   "miss": 13,
+   "neg_n": 105,
+   "fa": 0,
+   "miss_pct": 21.666666666666668,
+   "fa_pct": 0.0
+  },
+  "INMP441 replay: Mandarin (L2-ARCTIC)": {
+   "wake_n": 75,
+   "miss": 13,
+   "neg_n": 102,
+   "fa": 1,
+   "miss_pct": 17.333333333333332,
+   "fa_pct": 0.9803921568627451
+  },
+  "INMP441 replay: Mandarin (speechocean)": {
+   "wake_n": 186,
+   "miss": 18,
+   "neg_n": 288,
+   "fa": 2,
+   "miss_pct": 9.67741935483871,
+   "fa_pct": 0.6944444444444444
+  },
+  "INMP441 replay: Vietnamese (L2-ARCTIC)": {
+   "wake_n": 78,
+   "miss": 2,
+   "neg_n": 105,
+   "fa": 2,
+   "miss_pct": 2.5641025641025643,
+   "fa_pct": 1.9047619047619047
+  },
+  "INMP441 replay: western TTS (held-out voices)": {
+   "wake_n": 489,
+   "miss": 65,
+   "neg_n": 204,
+   "fa": 9,
+   "miss_pct": 13.292433537832311,
+   "fa_pct": 4.411764705882353
+  },
+  "Korean (L2-ARCTIC)": {
+   "wake_n": 60,
+   "miss": 0,
+   "neg_n": 219,
+   "fa": 1,
+   "miss_pct": 0.0,
+   "fa_pct": 0.45662100456621
+  },
+  "Mandarin (L2-ARCTIC)": {
+   "wake_n": 78,
+   "miss": 4,
+   "neg_n": 225,
+   "fa": 4,
+   "miss_pct": 5.128205128205129,
+   "fa_pct": 1.7777777777777777
+  },
+  "Mandarin (speechocean)": {
+   "wake_n": 192,
+   "miss": 5,
+   "neg_n": 642,
+   "fa": 4,
+   "miss_pct": 2.6041666666666665,
+   "fa_pct": 0.6230529595015576
+  },
+  "Speech Commands (real)": {
+   "wake_n": 0,
+   "miss": 0,
+   "neg_n": 6750,
+   "fa": 6,
+   "miss_pct": null,
+   "fa_pct": 0.08888888888888889
+  },
+  "Vietnamese (L2-ARCTIC)": {
+   "wake_n": 81,
+   "miss": 0,
+   "neg_n": 225,
+   "fa": 1,
+   "miss_pct": 0.0,
+   "fa_pct": 0.4444444444444444
+  },
+  "western TTS (held-out voices)": {
+   "wake_n": 501,
+   "miss": 33,
+   "neg_n": 606,
+   "fa": 16,
+   "miss_pct": 6.586826347305389,
+   "fa_pct": 2.6402640264026402
+  }
+ }
+}
