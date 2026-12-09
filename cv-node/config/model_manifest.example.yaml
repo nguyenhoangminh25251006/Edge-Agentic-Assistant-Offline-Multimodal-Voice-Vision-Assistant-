@@ -1,0 +1,22 @@
+# Example Model Manifest for cv-node
+# Copy to model_manifest.yaml, set weights_path, and set:
+#   EAA_CV_MODEL_MANIFEST=/app/volumes/model_weights/cv/model_manifest.yaml
+
+model_id: pcb-inspector-v1
+backend: onnx_yolo  # "stub" | "onnx_yolo" | "ultralytics_yolo"
+weights_path: ./best.onnx
+input_size: [640, 640]
+conf_threshold: 0.25
+iou_threshold: 0.45
+
+# Class index order emitted by the YOLO model
+class_names:
+  - on
+  - off
+  - unsure
+
+# Map each model class name to one of: on | off | unsure | no_module
+class_outcomes:
+  on: on
+  off: off
+  unsure: unsure
