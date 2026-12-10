@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import faulthandler
 import logging
 import signal
 import sys
@@ -638,6 +639,7 @@ class CvNodeService:
 
 
 def main() -> int:
+    faulthandler.enable(file=sys.stderr, all_threads=True)
     cfg = CvNodeConfig.from_env()
     logging.basicConfig(
         level=getattr(logging, cfg.log_level, logging.INFO),
