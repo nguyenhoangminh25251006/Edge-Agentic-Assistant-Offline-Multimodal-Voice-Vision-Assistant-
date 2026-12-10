@@ -138,6 +138,12 @@ class CvNodeConfig:
         ipc_raw = values.get("EAA_IPC_DIR")
         ipc_dir = Path(ipc_raw).expanduser() if ipc_raw else default_ipc_dir()
         manifest_raw = values.get("EAA_CV_MODEL_MANIFEST")
+        default_manifest = Path("model_manifest.yaml")
+        manifest_path = (
+            Path(manifest_raw).expanduser()
+            if manifest_raw
+            else (default_manifest if default_manifest.exists() else None)
+        )
         return cls(
             endpoints=CvEndpoints.default(ipc_dir=ipc_dir, env=values),
             capture_source=values.get("EAA_CV_CAPTURE_SOURCE", "uvc").strip().lower(),
@@ -148,7 +154,7 @@ class CvNodeConfig:
             target_fps=_env_float(values, "EAA_CV_TARGET_FPS", 15.0),
             jpeg_quality=_env_int(values, "EAA_CV_JPEG_QUALITY", 80),
             preview_enabled=_env_bool(values, "EAA_CV_PREVIEW_ENABLED", True),
-            model_manifest_path=Path(manifest_raw).expanduser() if manifest_raw else None,
+            model_manifest_path=manifest_path,
             nms_iou_threshold=_env_float(values, "EAA_CV_NMS_IOU_THRESHOLD", 0.45),
             stop_retry_interval_ms=_env_int(values, "EAA_CV_STOP_RETRY_MS", 50),
             stop_ack_timeout_ms=_env_int(values, "EAA_CV_STOP_ACK_TIMEOUT_MS", 1000),

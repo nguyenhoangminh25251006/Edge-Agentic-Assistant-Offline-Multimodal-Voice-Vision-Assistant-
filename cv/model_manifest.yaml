@@ -1,0 +1,7 @@
+model_id: module_v5
+backend: onnx_yolo
+weights_path: ../volumes/model_weights/cv/best.onnx
+input_size: [416, 416]
+conf_threshold: 0.25
+iou_threshold: 0.45
+class_names: [esp32_module]
