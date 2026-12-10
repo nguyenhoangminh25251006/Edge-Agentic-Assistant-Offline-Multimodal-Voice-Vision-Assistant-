@@ -16,7 +16,6 @@ import {
   Square,
   Sun,
   User,
-  Volume2,
   X,
 } from "lucide-react";
 import { clsx } from "clsx";
@@ -54,7 +53,7 @@ export function LiveOverviewPage() {
   const navigate = useNavigate();
   const { station, fsm, telemetry, history, events, inspection, voiceStatus, voice, camera, system } =
     useHmi();
-  const { playing: piperAudioPlaying, enableAudio: enablePiperAudio } = useBrowserPiperAudio();
+  const { playing: piperAudioPlaying, unlockAudio: unlockPiperAudio } = useBrowserPiperAudio();
   useBrowserMic(Boolean(voiceStatus?.mic_active), piperAudioPlaying);
 
   const limits = system?.speed_limits;
@@ -351,18 +350,11 @@ export function LiveOverviewPage() {
               <div className="flex items-center gap-3 font-mono text-[11px]">
                 <button
                   type="button"
-                  onClick={enablePiperAudio}
-                  title="Enable Piper audio in this browser"
-                  aria-label="Enable Piper audio in this browser"
-                  className="inline-flex items-center gap-1.5 rounded-[2px] border border-[#cbd5e1] bg-white px-2 py-0.5 text-slate-600 hover:bg-slate-50"
-                >
-                  <Volume2 className="h-3 w-3" />
-                  Piper audio
-                </button>
-                <button
-                  type="button"
                   disabled={busy}
-                  onClick={() => void dispatchCommand(voiceStatus?.mic_active ? "mic_off" : "mic_on")}
+                  onClick={() => {
+                    unlockPiperAudio();
+                    void dispatchCommand(voiceStatus?.mic_active ? "mic_off" : "mic_on");
+                  }}
                   title={voiceStatus?.mic_active ? "Turn microphone OFF" : "Turn microphone ON"}
                   className={clsx(
                     "inline-flex items-center gap-1.5 rounded-[2px] border px-2 py-0.5 font-semibold cursor-pointer hover:brightness-95 disabled:opacity-50",
@@ -811,18 +803,11 @@ export function LiveOverviewPage() {
               <div className="flex items-center gap-3 font-mono text-[11px]">
                 <button
                   type="button"
-                  onClick={enablePiperAudio}
-                  title="Enable Piper audio in this browser"
-                  aria-label="Enable Piper audio in this browser"
-                  className="inline-flex items-center gap-1.5 rounded-[2px] border border-[#cbd5e1] bg-white px-2 py-0.5 text-slate-600 hover:bg-slate-50"
-                >
-                  <Volume2 className="h-3 w-3" />
-                  Piper audio
-                </button>
-                <button
-                  type="button"
                   disabled={busy}
-                  onClick={() => void dispatchCommand(voiceStatus?.mic_active ? "mic_off" : "mic_on")}
+                  onClick={() => {
+                    unlockPiperAudio();
+                    void dispatchCommand(voiceStatus?.mic_active ? "mic_off" : "mic_on");
+                  }}
                   title={voiceStatus?.mic_active ? "Turn microphone OFF" : "Turn microphone ON"}
                   className={clsx(
                     "inline-flex items-center gap-1.5 rounded-[2px] border px-2 py-0.5 font-semibold cursor-pointer hover:brightness-95 disabled:opacity-50",

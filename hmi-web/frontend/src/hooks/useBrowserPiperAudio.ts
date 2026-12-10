@@ -39,7 +39,7 @@ function decodeFrame(frame: ArrayBuffer): PiperAudioClip {
 
 export function useBrowserPiperAudio(): {
   playing: boolean;
-  enableAudio: () => void;
+  unlockAudio: () => void;
 } {
   const [playing, setPlaying] = useState(false);
   const contextRef = useRef<AudioContext | null>(null);
@@ -111,7 +111,7 @@ export function useBrowserPiperAudio(): {
         drainRef.current();
       } else {
         void context.resume().then(() => drainRef.current()).catch((error: unknown) => {
-          console.error("Browser audio is blocked; click Enable Piper audio to allow playback", error);
+          console.error("Could not resume browser Piper audio", error);
         });
       }
     };
@@ -130,13 +130,13 @@ export function useBrowserPiperAudio(): {
     };
   }, []);
 
-  const enableAudio = useCallback(() => {
+  const unlockAudio = useCallback(() => {
     const context = contextRef.current ?? new AudioContext();
     contextRef.current = context;
     void context.resume().then(() => drainRef.current()).catch((error: unknown) => {
-      console.error("Could not enable browser Piper audio", error);
+      console.error("Could not unlock browser Piper audio", error);
     });
   }, []);
 
-  return { playing, enableAudio };
+  return { playing, unlockAudio };
 }
