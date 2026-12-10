@@ -148,6 +148,21 @@ export interface InspectionResult {
   event_id: string | null;
 }
 
+export interface CvObjectDetection {
+  label: string;
+  confidence: number;
+  bbox: [number, number, number, number];
+  class_id: number;
+}
+
+export interface CvDetectionSnapshot {
+  ts: number;
+  model_id: string | null;
+  inference_active: boolean;
+  inference_ms: number | null;
+  detections: CvObjectDetection[];
+}
+
 export interface VoiceEntry {
   ts: number;
   speaker: "operator" | "assistant" | "system";
@@ -345,6 +360,7 @@ export interface StateSnapshot {
   history: TelemetryPoint[];
   events: HmiEvent[];
   inspection: InspectionResult | null;
+  cv_detection: CvDetectionSnapshot | null;
   voice_status: VoiceStatus | null;
   voice: VoiceEntry[];
   diagnostics: DiagnosticsSnapshot | null;
@@ -414,6 +430,7 @@ export type WsMessage =
   | { type: "state"; data: StateChange; ts: number }
   | { type: "event"; data: HmiEvent; ts: number }
   | { type: "inspection"; data: InspectionResult; ts: number }
+  | { type: "cv_detection"; data: CvDetectionSnapshot; ts: number }
   | { type: "voice"; data: VoiceEntry; ts: number }
   | { type: "voice_status"; data: VoiceStatus; ts: number }
   | { type: "diagnostics"; data: DiagnosticsSnapshot; ts: number }

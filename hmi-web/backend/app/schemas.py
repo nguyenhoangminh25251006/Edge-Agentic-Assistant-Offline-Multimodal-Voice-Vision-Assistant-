@@ -216,6 +216,23 @@ class InspectionResult(_Wire):
     event_id: str | None = None
 
 
+class CvObjectDetection(_Wire):
+    label: str
+    confidence: float = Field(ge=0.0, le=1.0)
+    bbox: tuple[float, float, float, float]
+    class_id: int = 0
+
+
+class CvDetectionSnapshot(_Wire):
+    """Topic ``hmi.cv_detection`` — latest live model inference."""
+
+    ts: float = Field(default_factory=_now)
+    model_id: str | None = None
+    inference_active: bool = False
+    inference_ms: float | None = Field(default=None, ge=0.0)
+    detections: list[CvObjectDetection] = Field(default_factory=list)
+
+
 class VoiceEntry(_Wire):
     """Topic ``hmi.voice`` — dialogue line (operator utterance or assistant reply)."""
 
@@ -489,6 +506,7 @@ class StateSnapshot(BaseModel):
     history: list[TelemetryPoint] = Field(default_factory=list)
     events: list[HmiEvent] = Field(default_factory=list)
     inspection: InspectionResult | None = None
+    cv_detection: CvDetectionSnapshot | None = None
     voice_status: VoiceStatus | None = None
     voice: list[VoiceEntry] = Field(default_factory=list)
     diagnostics: DiagnosticsSnapshot | None = None

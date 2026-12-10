@@ -124,6 +124,7 @@ class CvNodeService:
         self._last_inference_ms: float | None = None
         self._last_detection_count: int = 0
         self._last_detection_summary = "none"
+        self._last_detections: list[DetectionWire] = []
         self._loop_running: bool = False
         self._thread: threading.Thread | None = None
 
@@ -207,6 +208,15 @@ class CvNodeService:
                     f"{d.label}:{d.confidence:.2f}" for d in result.detections[:3]
                 ]
                 self._last_detection_summary = ",".join(labels) or "none"
+                self._last_detections = [
+                    DetectionWire(
+                        label=d.label,
+                        confidence=d.confidence,
+                        bbox=list(d.bbox),
+                        class_id=d.class_id,
+                    )
+                    for d in result.detections[:20]
+                ]
 
         # 3. Retransmit unacknowledged stop_request at configured interval (default 50 ms)
         self._tick_stop_retransmit(now_mono)
@@ -427,9 +437,6 @@ class CvNodeService:
             return None
 
         result = self._detector.detect(frame.frame_bgr)
-        if not self._running_inspection:
-            return result
-
         det_wires = [
             DetectionWire(
                 label=d.label,
@@ -439,6 +446,8 @@ class CvNodeService:
             )
             for d in result.detections
         ]
+        if not self._running_inspection:
+            return result
 
         # If not currently in an inspection window, check stop-lead trigger
         if self._active_inspection is None:
@@ -608,7 +617,10 @@ class CvNodeService:
         health = HealthSnapshotWire(
             session_id=self._session_id,
             armed=self._armed,
+            inference_active=bool(self._session_id and self._armed),
             running=self._running_inspection,
+            inference_ms=self._last_inference_ms,
+            detections=self._last_detections,
             last_seq=self._seq,
             belt_speed_mms=self._belt_speed_mms,
             model_id=self._detector.model_id,

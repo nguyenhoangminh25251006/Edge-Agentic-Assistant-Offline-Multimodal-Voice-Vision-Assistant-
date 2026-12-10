@@ -11,6 +11,7 @@ from .config import Settings
 from .hub import WebSocketHub
 from .schemas import (
     CameraStatus,
+    CvDetectionSnapshot,
     ConnectionStatus,
     DiagnosticsSnapshot,
     FrameMeta,
@@ -98,6 +99,7 @@ class HmiState:
         self.history: deque[TelemetryPoint] = deque(maxlen=settings.history_points)
         self.events: deque[HmiEvent] = deque(maxlen=settings.recent_events)
         self.inspection: InspectionResult | None = None
+        self.cv_detection: CvDetectionSnapshot | None = None
         self.voice_status: VoiceStatus | None = None
         self.voice: deque[VoiceEntry] = deque(maxlen=settings.voice_entries)
         self.diagnostics: DiagnosticsSnapshot | None = None
@@ -161,6 +163,10 @@ class HmiState:
     def set_inspection(self, result: InspectionResult) -> None:
         self.inspection = result
         self._hub.broadcast("inspection", result)
+
+    def set_cv_detection(self, result: CvDetectionSnapshot) -> None:
+        self.cv_detection = result
+        self._hub.broadcast("cv_detection", result)
 
     def add_voice(self, entry: VoiceEntry) -> None:
         self.voice.append(entry)
@@ -232,6 +238,7 @@ class HmiState:
             history=list(self.history),
             events=list(self.events)[-50:],
             inspection=self.inspection,
+            cv_detection=self.cv_detection,
             voice_status=self.voice_status,
             voice=list(self.voice),
             diagnostics=self.diagnostics,

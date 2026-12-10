@@ -168,6 +168,20 @@ def test_monitoring_runs_inference_without_stop_logic(tmp_path: Path) -> None:
     assert not any(topic == "cv.stop_request" for topic, _ in published)
 
 
+def test_health_publishes_live_detection_and_inference_time(tmp_path: Path) -> None:
+    svc, published = _make_service(tmp_path)
+    svc.handle_rpc({"cmd": "HELLO", "req_id": "1", "session_id": "s1"})
+    svc.handle_rpc({"cmd": "ARM", "req_id": "2", "belt_speed_mms": 13.0})
+    svc._poll_frame = _frame  # type: ignore[method-assign]
+
+    svc.step()
+
+    health = next(payload for topic, payload in published if topic == "cv.health")
+    assert health["inference_active"] is True
+    assert health["inference_ms"] >= 0
+    assert health["detections"][0]["label"] == "on"
+
+
 def test_t22_ack_timeout_sets_delivery_fault(tmp_path: Path) -> None:
     svc, _ = _make_service(tmp_path, ack_timeout_ms=30)
     svc.handle_rpc({"cmd": "HELLO", "req_id": "1", "session_id": "s1"})

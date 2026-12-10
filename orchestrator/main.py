@@ -34,6 +34,7 @@ from constants.zmq_topics import (
     TOPIC_CV_HEALTH,
     TOPIC_CV_INSPECTION,
     TOPIC_CV_STOP_REQUEST,
+    TOPIC_HMI_CV_DETECTION,
     TOPIC_HMI_INSPECTION,
     TOPIC_SENSOR_SNAPSHOT,
     TOPIC_UI_COMMAND,
@@ -1662,6 +1663,17 @@ class ContinuousPipeline(FsmObserver):
                         received_mono=time.monotonic(),
                     )
                     if topic == TOPIC_CV_HEALTH:
+                        if self._hmi.enabled:
+                            self._hmi.publish(
+                                TOPIC_HMI_CV_DETECTION,
+                                {
+                                    "ts": payload.get("ts", time.time()),
+                                    "model_id": payload.get("model_id"),
+                                    "inference_active": payload.get("inference_active", False),
+                                    "inference_ms": payload.get("inference_ms"),
+                                    "detections": payload.get("detections", []),
+                                },
+                            )
                         current_state = self._control.fsm_state
                         inspection_active = current_state == SystemState.RUNNING or (
                             current_state == SystemState.PAUSED

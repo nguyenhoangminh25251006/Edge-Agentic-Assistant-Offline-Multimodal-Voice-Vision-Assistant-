@@ -42,6 +42,7 @@ TOPIC_HMI_VOICE_STATUS = "hmi.voice_status"
 TOPIC_HMI_DIAGNOSTICS = "hmi.diagnostics"
 TOPIC_HMI_FRAME = "hmi.frame"
 TOPIC_HMI_SNAPSHOT = "hmi.snapshot"
+TOPIC_HMI_CV_DETECTION = "hmi.cv_detection"
 
 
 def default_ipc_dir() -> Path:
@@ -166,6 +167,7 @@ __all__ = [
     "TOPIC_HMI_DIAGNOSTICS",
     "TOPIC_HMI_EVENT",
     "TOPIC_HMI_FRAME",
+    "TOPIC_HMI_CV_DETECTION",
     "TOPIC_HMI_INSPECTION",
     "TOPIC_HMI_SNAPSHOT",
     "TOPIC_HMI_STATE",

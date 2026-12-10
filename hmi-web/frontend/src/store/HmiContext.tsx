@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useReducer, useRef, type
 import { api } from "../api/client";
 import type {
   CameraStatus,
+  CvDetectionSnapshot,
   ConnectionStatus,
   DiagnosticsSnapshot,
   HmiEvent,
@@ -33,6 +34,7 @@ export interface HmiStore {
   history: TelemetryPoint[];
   events: HmiEvent[];
   inspection: InspectionResult | null;
+  cvDetection: CvDetectionSnapshot | null;
   voiceStatus: VoiceStatus | null;
   voice: VoiceEntry[];
   diagnostics: DiagnosticsSnapshot | null;
@@ -51,6 +53,7 @@ const initialState: HmiStore = {
   history: [],
   events: [],
   inspection: null,
+  cvDetection: null,
   voiceStatus: null,
   voice: [],
   diagnostics: null,
@@ -108,6 +111,7 @@ function reduceMessage(state: HmiStore, msg: WsMessage): HmiStore {
         history: s.history.slice(-MAX_HISTORY),
         events: s.events.slice(-MAX_EVENTS),
         inspection: s.inspection,
+        cvDetection: s.cv_detection,
         voiceStatus: s.voice_status,
         voice: s.voice.slice(-MAX_VOICE),
         diagnostics: s.diagnostics,
@@ -135,6 +139,8 @@ function reduceMessage(state: HmiStore, msg: WsMessage): HmiStore {
       return { ...state, events: appendCapped(state.events, msg.data, MAX_EVENTS) };
     case "inspection":
       return { ...state, inspection: msg.data };
+    case "cv_detection":
+      return { ...state, cvDetection: msg.data };
     case "voice":
       return { ...state, voice: appendCapped(state.voice, msg.data, MAX_VOICE) };
     case "voice_status":

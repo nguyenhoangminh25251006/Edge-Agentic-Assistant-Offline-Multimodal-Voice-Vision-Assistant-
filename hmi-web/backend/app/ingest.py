@@ -9,6 +9,7 @@ Topic (part 1)          Remaining parts
 ``hmi.state``           JSON :class:`StateChange`
 ``hmi.event``           JSON :class:`HmiEvent`
 ``hmi.inspection``      JSON :class:`InspectionResult`
+``hmi.cv_detection``    JSON :class:`CvDetectionSnapshot`
 ``hmi.voice``           JSON :class:`VoiceEntry`
 ``hmi.voice_status``    JSON :class:`VoiceStatus`
 ``hmi.diagnostics``     JSON :class:`DiagnosticsSnapshot`
@@ -37,6 +38,7 @@ from pydantic import BaseModel, ValidationError
 
 from .config import Settings
 from .schemas import (
+    CvDetectionSnapshot,
     DiagnosticsSnapshot,
     FrameMeta,
     FsmState,
@@ -73,6 +75,7 @@ class OrchestratorIngest:
             "hmi.state": (StateChange, state.set_state),
             "hmi.event": (HmiEvent, state.add_event),
             "hmi.inspection": (InspectionResult, state.set_inspection),
+            "hmi.cv_detection": (CvDetectionSnapshot, state.set_cv_detection),
             "hmi.voice": (VoiceEntry, state.add_voice),
             "hmi.voice_status": (VoiceStatus, state.set_voice_status),
             "hmi.diagnostics": (DiagnosticsSnapshot, state.set_diagnostics),

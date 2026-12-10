@@ -142,7 +142,10 @@ class HealthSnapshotWire(_WireBase):
     kind: Literal["cv.health"] = "cv.health"
     session_id: str | None = None
     armed: bool = False
+    inference_active: bool = False
     running: bool = False
+    inference_ms: float | None = Field(default=None, ge=0.0)
+    detections: list[DetectionWire] = Field(default_factory=list)
     last_seq: int = 0
     belt_speed_mms: float
     model_id: str

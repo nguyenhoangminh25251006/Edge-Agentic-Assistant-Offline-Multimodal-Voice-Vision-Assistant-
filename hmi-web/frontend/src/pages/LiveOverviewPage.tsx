@@ -51,13 +51,33 @@ const SOURCE_BADGE: Record<Severity, string> = {
 
 export function LiveOverviewPage() {
   const navigate = useNavigate();
-  const { station, fsm, telemetry, history, events, inspection, voiceStatus, voice, camera, system } =
-    useHmi();
+  const {
+    station,
+    fsm,
+    telemetry,
+    history,
+    events,
+    inspection,
+    cvDetection,
+    voiceStatus,
+    voice,
+    camera,
+    system,
+  } = useHmi();
   const { playing: piperAudioPlaying, unlockAudio: unlockPiperAudio } = useBrowserPiperAudio();
   useBrowserMic(Boolean(voiceStatus?.mic_active), piperAudioPlaying);
 
   const limits = system?.speed_limits;
   const thresholds = system?.thresholds;
+  const cvDetectionFresh = Boolean(
+    cvDetection?.inference_active && Date.now() / 1000 - cvDetection.ts <= 3,
+  );
+  const frameAspect =
+    camera.width && camera.height ? camera.width / camera.height : 16 / 10;
+  const frameContentWidth = frameAspect >= 16 / 10 ? 1 : frameAspect / (16 / 10);
+  const frameContentHeight = frameAspect >= 16 / 10 ? (16 / 10) / frameAspect : 1;
+  const frameOffsetX = (1 - frameContentWidth) / 2;
+  const frameOffsetY = (1 - frameContentHeight) / 2;
   const [setpoint, setSetpoint] = useState<number>(thresholds?.default_setpoint_mms ?? 120);
   const [setpointTouched, setSetpointTouched] = useState(false);
   const [severityFilter, setSeverityFilter] = useState<Severity | "ALL">("ALL");
@@ -288,6 +308,28 @@ export function LiveOverviewPage() {
                 </div>
               )}
 
+              {cvDetectionFresh &&
+                cvDetection &&
+                cvDetection.detections.map((detection, index) => {
+                  const [x, y, width, height] = detection.bbox;
+                  return (
+                    <div
+                      key={`${detection.class_id}-${index}`}
+                      style={{
+                        left: `${(frameOffsetX + x * frameContentWidth) * 100}%`,
+                        top: `${(frameOffsetY + y * frameContentHeight) * 100}%`,
+                        width: `${width * frameContentWidth * 100}%`,
+                        height: `${height * frameContentHeight * 100}%`,
+                      }}
+                      className="pointer-events-none absolute border-2 border-cyan-400 bg-cyan-400/10"
+                    >
+                      <span className="absolute left-0 top-0 whitespace-nowrap bg-cyan-700 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white shadow">
+                        {detection.label} {fmtNumber(detection.confidence * 100, 0)}%
+                      </span>
+                    </div>
+                  );
+                })}
+
               {/* Top-right FPS | latency pill */}
               <div className="absolute top-3 right-3 rounded-[2px] border border-[#cbd5e1] bg-white/95 px-2.5 py-1 font-mono text-[11px] shadow-sm tabular">
                 <span className={clsx("font-bold", camera.online ? "text-[#15803d]" : "text-slate-500")}>
@@ -297,9 +339,13 @@ export function LiveOverviewPage() {
                 <span className="text-slate-600">
                   {inspection?.latency_ms !== null && inspection?.latency_ms !== undefined
                     ? `${fmtNumber(inspection.latency_ms, 0)}ms latency`
-                    : camera.latency_ms !== null
-                      ? `${fmtNumber(camera.latency_ms, 0)}ms latency`
-                      : "--ms latency"}
+                    : cvDetectionFresh &&
+                        cvDetection !== null &&
+                        cvDetection.inference_ms !== null
+                      ? `${fmtNumber(cvDetection.inference_ms, 0)}ms inference`
+                      : camera.latency_ms !== null
+                        ? `${fmtNumber(camera.latency_ms, 0)}ms latency`
+                        : "--ms latency"}
                 </span>
               </div>
 
