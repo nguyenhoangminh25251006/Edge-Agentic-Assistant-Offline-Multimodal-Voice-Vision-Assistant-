@@ -106,10 +106,13 @@ class CvNodeService:
                 camera_id=config.camera_id,
             )
 
-        self._session_id: str | None = None
-        self._armed: bool = False
+        self._session_id: str | None = uuid.uuid4().hex
+        self._armed: bool = True
         self._running_inspection: bool = False
-        self._belt_speed_mms: float = config.default_belt_speed_mms
+        self._belt_speed_mms: float = validate_belt_speed(
+            config.default_belt_speed_mms,
+            max_validated_mms=config.max_validated_speed_mms,
+        )
         self._seq: int = 0
         self._delivery_fault: bool = False
         self._outstanding_stop: _OutstandingStop | None = None
@@ -141,7 +144,8 @@ class CvNodeService:
             if self._zmq_frames is not None:
                 self._zmq_frames.start()
             LOGGER.info(
-                "CV service started: model=%s capture_source=%s camera_id=%s cv_pub=%s cv_rpc=%s",
+                "CV service started: model=%s capture_source=%s camera_id=%s "
+                "inference_mode=passive cv_pub=%s cv_rpc=%s",
                 self._detector.model_id,
                 self._cfg.capture_source,
                 self._cfg.camera_id,

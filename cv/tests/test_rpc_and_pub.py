@@ -86,7 +86,7 @@ def test_step_logs_idle_heartbeat_when_no_frame(
     assert "CV heartbeat:" in caplog.text
     assert "model=stub-v0" in caplog.text
     assert "frame_age=never" in caplog.text
-    assert "inference_active=False" in caplog.text
+    assert "inference_active=True" in caplog.text
     assert "last_inference=none" in caplog.text
 
 
@@ -158,8 +158,6 @@ def test_t22_t29_stop_retransmit_and_ack_validation(tmp_path: Path) -> None:
 
 def test_monitoring_runs_inference_without_stop_logic(tmp_path: Path) -> None:
     svc, published = _make_service(tmp_path)
-    assert svc.handle_rpc({"cmd": "HELLO", "req_id": "1", "session_id": "s1"})["ok"] is True
-    assert svc.handle_rpc({"cmd": "ARM", "req_id": "2", "belt_speed_mms": 13.0})["ok"] is True
 
     result = svc.process_frame(_frame())
 
@@ -170,8 +168,6 @@ def test_monitoring_runs_inference_without_stop_logic(tmp_path: Path) -> None:
 
 def test_health_publishes_live_detection_and_inference_time(tmp_path: Path) -> None:
     svc, published = _make_service(tmp_path)
-    svc.handle_rpc({"cmd": "HELLO", "req_id": "1", "session_id": "s1"})
-    svc.handle_rpc({"cmd": "ARM", "req_id": "2", "belt_speed_mms": 13.0})
     svc._poll_frame = _frame  # type: ignore[method-assign]
 
     svc.step()
