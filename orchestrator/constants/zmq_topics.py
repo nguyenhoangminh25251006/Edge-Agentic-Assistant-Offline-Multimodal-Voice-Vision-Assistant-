@@ -13,6 +13,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 TOPIC_CV_FRAME = "cv.frame"
+TOPIC_CV_STOP_REQUEST = "cv.stop_request"
+TOPIC_CV_INSPECTION = "cv.inspection"
+TOPIC_CV_HEALTH = "cv.health"
 TOPIC_STT_INTENT = "stt.intent"
 TOPIC_SENSOR_SNAPSHOT = "sensor.snapshot"
 TOPIC_UI_COMMAND = "ui.command"
@@ -125,14 +128,41 @@ class HmiEndpoints:
         )
 
 
+@dataclass(frozen=True, slots=True)
+class CvEndpoints:
+    """ZeroMQ endpoints connecting orchestrator <-> cv."""
+
+    cv_pub: str
+    cv_rpc: str
+
+    @classmethod
+    def default(cls, ipc_dir: str | Path | None = None) -> CvEndpoints:
+        explicit_pub = os.environ.get("EAA_CV_PUB_ENDPOINT")
+        explicit_rpc = os.environ.get("EAA_CV_RPC_ENDPOINT")
+        if os.name == "nt":
+            return cls(
+                cv_pub=(explicit_pub if explicit_pub and ipc_dir is None else "tcp://127.0.0.1:5570"),
+                cv_rpc=(explicit_rpc if explicit_rpc and ipc_dir is None else "tcp://127.0.0.1:5571"),
+            )
+        directory = Path(ipc_dir).expanduser() if ipc_dir is not None else default_ipc_dir()
+        return cls(
+            cv_pub=(explicit_pub if explicit_pub and ipc_dir is None else _endpoint(directory, "cv.pub")),
+            cv_rpc=(explicit_rpc if explicit_rpc and ipc_dir is None else _endpoint(directory, "cv.rpc")),
+        )
+
+
 __all__ = [
     "ALL_TOPICS",
     "CV_SUBSCRIPTION_PREFIX",
+    "CvEndpoints",
     "HMI_TOPIC_PREFIX",
     "HmiEndpoints",
     "RouterEndpoints",
     "SENSOR_SUBSCRIPTION_PREFIX",
     "TOPIC_CV_FRAME",
+    "TOPIC_CV_HEALTH",
+    "TOPIC_CV_INSPECTION",
+    "TOPIC_CV_STOP_REQUEST",
     "TOPIC_HMI_DIAGNOSTICS",
     "TOPIC_HMI_EVENT",
     "TOPIC_HMI_FRAME",

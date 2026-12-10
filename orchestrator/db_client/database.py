@@ -31,6 +31,30 @@ _SCHEMA_STATEMENTS: tuple[str, ...] = (
         payload_json    TEXT NOT NULL
     )
     """,
+    """
+    CREATE TABLE IF NOT EXISTS cv_inspections (
+        inspection_id   TEXT PRIMARY KEY,
+        session_id      TEXT NOT NULL,
+        stop_event_id   TEXT NOT NULL,
+        stop_seq        INTEGER NOT NULL,
+        verdict_event_id TEXT,
+        verdict_seq     INTEGER,
+        verdict         TEXT,
+        reason          TEXT,
+        payload_json    TEXT NOT NULL,
+        hmi_sent        INTEGER NOT NULL DEFAULT 0,
+        fsm_sent        INTEGER NOT NULL DEFAULT 0,
+        created_at      REAL NOT NULL,
+        updated_at      REAL NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS cv_consumed_events (
+        event_id        TEXT PRIMARY KEY,
+        action          TEXT NOT NULL,
+        consumed_at     REAL NOT NULL
+    )
+    """,
 )
 
 _INDEX_STATEMENTS: tuple[str, ...] = (

@@ -11,4 +11,5 @@
 hmi-web/frontend/node_modules
 hmi-web/frontend/dist
 hmi-web/backend/data
-volumes/
+volumes/data/
+volumes/model_weights/

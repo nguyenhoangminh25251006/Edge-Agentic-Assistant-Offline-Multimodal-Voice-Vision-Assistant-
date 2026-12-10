@@ -73,5 +73,27 @@ services:
       - ./volumes/data:/app/volumes/data
       - ./hmi-web/config.json:/app/hmi-web/config.json:ro
 
+  container-cv:
+    build:
+      context: .
+      dockerfile: cv/Dockerfile
+    container_name: eaa-cv
+    restart: unless-stopped
+    depends_on:
+      - container-orchestrator
+    environment:
+      EAA_IPC_DIR: /tmp/eaa
+      EAA_CV_CAPTURE_SOURCE: ${EAA_CV_CAPTURE_SOURCE:-uvc}
+      EAA_CV_UVC_DEVICE: ${EAA_CV_UVC_DEVICE:-/dev/video0}
+      EAA_CV_MODEL_MANIFEST: ${EAA_CV_MODEL_MANIFEST:-}
+      EAA_CV_LEAD_BUCKETS_PATH: /app/volumes/data/cv_lead_buckets.json
+      EAA_CV_EVIDENCE_DIR: /app/volumes/data/cv_evidence
+      EAA_CV_AUDIT_LOG: /app/volumes/data/cv_audit.jsonl
+      EAA_LOG_LEVEL: ${EAA_LOG_LEVEL:-INFO}
+    volumes:
+      - ipc_sock:/tmp/eaa
+      - ./volumes/data:/app/volumes/data
+      - ./volumes/model_weights/cv:/app/volumes/model_weights/cv:ro
+
 volumes:
   ipc_sock:

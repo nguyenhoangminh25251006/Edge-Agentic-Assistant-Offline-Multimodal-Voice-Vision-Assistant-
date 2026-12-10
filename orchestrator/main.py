@@ -31,13 +31,20 @@ from bridge.transport import ByteTransport, MockMcuTransport, UnixSocketTranspor
 from bridge.worker import McuBridgeWorker
 from config import OrchestratorSettings, Settings
 from constants.zmq_topics import (
+    TOPIC_CV_HEALTH,
+    TOPIC_CV_INSPECTION,
+    TOPIC_CV_STOP_REQUEST,
+    TOPIC_HMI_INSPECTION,
     TOPIC_SENSOR_SNAPSHOT,
     TOPIC_UI_COMMAND,
+    CvEndpoints,
     HmiEndpoints,
     RouterEndpoints,
     TTSEndpoints,
 )
 from contracts import FsmObserver
+from cv_coordinator import CvCoordinator
+from db_client.cv_store import CvInspectionStore
 from db_client.database import Database
 from db_client.repository import (
     HalfSyncHalfAsyncPersistenceWorker,
@@ -825,6 +832,8 @@ class ContinuousPipeline(FsmObserver):
         self._last_hmi_telemetry_mono = 0.0
         self._diagnostics_task: asyncio.Task[None] | None = None
         self._cv_frame_task: asyncio.Task[None] | None = None
+        self._cv_sub_task: asyncio.Task[None] | None = None
+        self._cv_coordinator: CvCoordinator | None = None
         self._defect_min_confidence = 0.80
         self._latest_slm_state = "DISABLED"
         self._latest_ambient_temp_c: float | None = None
@@ -968,6 +977,23 @@ class ContinuousPipeline(FsmObserver):
                     name="eaa-cv-frame-forwarder",
                 )
 
+        if self._db is not None and (
+            self._ipc_dir is not None or os.environ.get("EAA_CV_ENABLED") == "1"
+        ):
+            self._cv_coordinator = CvCoordinator(
+                store=CvInspectionStore(self._db),
+                arbiter=self._control.arbiter,
+                endpoints=CvEndpoints.default(self._ipc_dir),
+                get_fsm_state=lambda: self._control.fsm_state,
+                dispatch_pause=self._cv_dispatch_pause,
+                dispatch_resume=self._cv_dispatch_resume,
+                publish_hmi=self._cv_publish_hmi,
+            )
+            self._cv_sub_task = asyncio.create_task(
+                self._cv_pub_loop(),
+                name="eaa-cv-pub-sub",
+            )
+
         LOGGER.info("ContinuousPipeline started (ipc_dir=%s)", self._ipc_dir)
 
     async def stop(self) -> None:
@@ -975,6 +1001,15 @@ class ContinuousPipeline(FsmObserver):
         if not self._running:
             return
         self._running = False
+
+        if self._cv_sub_task is not None:
+            self._cv_sub_task.cancel()
+            with contextlib.suppress(asyncio.CancelledError, Exception):
+                await self._cv_sub_task
+            self._cv_sub_task = None
+        if self._cv_coordinator is not None:
+            self._cv_coordinator.invalidate_token("orchestrator_stop")
+            self._cv_coordinator = None
 
         if self._cv_frame_task is not None:
             self._cv_frame_task.cancel()
@@ -1463,6 +1498,89 @@ class ContinuousPipeline(FsmObserver):
             sock.close(linger=0)
             ctx.term()
 
+    async def _cv_dispatch_pause(self, event_id: str, inspection_id: str) -> bool:
+        result = await self._control.handle_event(
+            FsmEvent(
+                trigger=FsmTrigger.PAUSE_CMD,
+                origin="cv",
+                payload={"event_id": event_id, "inspection_id": inspection_id},
+                timestamp=time.time(),
+            )
+        )
+        return result.state_changed is not None
+
+    async def _cv_dispatch_resume(self, event_id: str, inspection_id: str, session_id: str) -> bool:
+        payload = {
+            "event_id": event_id,
+            "inspection_id": inspection_id,
+            "session_id": session_id,
+            "inspecting": self._control.fsm_state == SystemState.PAUSED,
+            "replayed": False,
+        }
+        decision = await self._control.arbiter.evaluate(
+            Action.RESUME,
+            origin="cv",
+            payload=payload,
+        )
+        if not decision.permitted:
+            LOGGER.warning(
+                "CV RESUME blocked by arbiter before FSM transition: %s",
+                decision.reason_name,
+            )
+            return False
+        self._control._pre_approved_decision = (Action.RESUME, decision)
+        result = await self._control.handle_event(
+            FsmEvent(
+                trigger=FsmTrigger.RESUME_CMD,
+                origin="cv",
+                payload=payload,
+                timestamp=time.time(),
+            )
+        )
+        return result.state_changed is not None
+
+    async def _cv_publish_hmi(self, payload: dict[str, Any]) -> None:
+        if self._hmi.enabled:
+            self._hmi.publish(TOPIC_HMI_INSPECTION, payload)
+
+    async def _cv_pub_loop(self) -> None:
+        """Subscribe to cv's cv.pub (cv.stop_request, cv.inspection, cv.health)."""
+        if self._cv_coordinator is None:
+            return
+        endpoint = CvEndpoints.default(self._ipc_dir).cv_pub
+        ctx = zmq.asyncio.Context()
+        sock = ctx.socket(zmq.SUB)
+        sock.setsockopt(zmq.LINGER, 0)
+        for topic in (TOPIC_CV_STOP_REQUEST, TOPIC_CV_INSPECTION, TOPIC_CV_HEALTH):
+            sock.setsockopt_string(zmq.SUBSCRIBE, topic)
+        sock.connect(endpoint)
+        LOGGER.info("CV subscriber connected to %s", endpoint)
+        try:
+            while self._running:
+                try:
+                    parts = await sock.recv_multipart()
+                except asyncio.CancelledError:
+                    raise
+                except Exception:
+                    await asyncio.sleep(0.1)
+                    continue
+                if len(parts) < 2:
+                    continue
+                try:
+                    topic = parts[0].decode("utf-8")
+                    payload = json.loads(parts[1].decode("utf-8"))
+                except (UnicodeDecodeError, ValueError):
+                    continue
+                if isinstance(payload, dict):
+                    await self._cv_coordinator.handle_cv_message(
+                        topic,
+                        payload,
+                        received_mono=time.monotonic(),
+                    )
+        finally:
+            sock.close(linger=0)
+            ctx.term()
+
     async def _on_control_telemetry(self, frame: TelemetryFrame) -> None:
         """Convert 20Hz B-03 TelemetryFrame into EventEnvelope for ring buffer and <=10Hz HMI feed."""
         now_mono = time.monotonic()
@@ -1521,6 +1639,12 @@ class ContinuousPipeline(FsmObserver):
             origin=change.origin,
             reason=decision.reason_name if decision is not None else None,
         )
+        if self._cv_coordinator is not None and change.current in (
+            SystemState.SAFETY_FAULT,
+            SystemState.IDLE,
+            SystemState.JAMMED,
+        ):
+            self._cv_coordinator.invalidate_token(f"fsm_{change.current.value}")
         severity = (
             "CRITICAL"
             if change.current in (SystemState.SAFETY_FAULT, SystemState.JAMMED)

@@ -94,6 +94,9 @@ class SafetyInvariantArbiter:
         # Pending confirmation store for AR-SLM-3 / AR-SLM-5
         self._pending_confirmation: dict[str, Any] | None = None
 
+        # Active CV inspection token for RESUME carve-out
+        self._inspection_token: dict[str, Any] | None = None
+
         # Counters (stats())
         self._total_evaluated: int = 0
         self._total_permitted: int = 0
@@ -326,6 +329,54 @@ class SafetyInvariantArbiter:
             action, setpoint, ReasonCode.ERR_FAULT_LATCHED, "fault_latched"
         )
 
+    def set_inspection_token(
+        self,
+        inspection_id: str,
+        *,
+        session_id: str,
+        deadline_mono: float,
+    ) -> None:
+        """Bind the single active CV inspection token for RESUME gating."""
+        self._inspection_token = {
+            "inspection_id": inspection_id,
+            "session_id": session_id,
+            "deadline_mono": deadline_mono,
+        }
+
+    def clear_inspection_token(self) -> None:
+        """Invalidate any active CV inspection token."""
+        self._inspection_token = None
+
+    def _check_cv_token(
+        self,
+        action: Action,
+        setpoint: int | None,
+        origin_lower: str,
+        payload: dict[str, Any],
+    ) -> ArbiterDecision | None:
+        """Enforce active-token RESUME carve-out for origin='cv'."""
+        if origin_lower != "cv":
+            return None
+        if action != Action.RESUME:
+            return self._deny(action, setpoint, ReasonCode.ORIGIN_NOT_ALLOWED, "origin_prohibited")
+
+        import time
+
+        tok = self._inspection_token
+        if tok is None:
+            return self._deny(action, setpoint, ReasonCode.ORIGIN_NOT_ALLOWED, "origin_prohibited")
+        if payload.get("replayed", False):
+            return self._deny(action, setpoint, ReasonCode.ORIGIN_NOT_ALLOWED, "origin_prohibited")
+        if not payload.get("inspecting", False):
+            return self._deny(action, setpoint, ReasonCode.ORIGIN_NOT_ALLOWED, "origin_prohibited")
+        if payload.get("inspection_id") != tok["inspection_id"]:
+            return self._deny(action, setpoint, ReasonCode.ORIGIN_NOT_ALLOWED, "origin_prohibited")
+        if payload.get("session_id") != tok["session_id"]:
+            return self._deny(action, setpoint, ReasonCode.ORIGIN_NOT_ALLOWED, "origin_prohibited")
+        if time.monotonic() > tok["deadline_mono"]:
+            return self._deny(action, setpoint, ReasonCode.ORIGIN_NOT_ALLOWED, "origin_prohibited")
+        return None
+
     # ------------------------------------------------------------------
     # Public API
     # ------------------------------------------------------------------
@@ -380,6 +431,8 @@ class SafetyInvariantArbiter:
         origin_lower = origin.lower()
         if origin_lower == "slm" and action in _ALWAYS_PERMIT:
             return self._deny(action, s, ReasonCode.ORIGIN_NOT_ALLOWED, "origin_prohibited")
+        if origin_lower == "cv" and action in _ALWAYS_PERMIT:
+            return self._deny(action, s, ReasonCode.ORIGIN_NOT_ALLOWED, "origin_prohibited")
 
         # ── HALT: unconditionally permitted ────────────────────────────
         if action in _ALWAYS_PERMIT:
@@ -432,6 +485,10 @@ class SafetyInvariantArbiter:
             )
 
         # ── All remaining actions (energizing + RECOVER) ───────────────
+
+        # CV inspection token gate
+        if (d := self._check_cv_token(action, s, origin_lower, payload)) is not None:
+            return d
 
         # Voice confidence (pre-hardware; cheap, no sensor needed)
         if (d := self._check_voice(action, s, origin, payload)) is not None:
