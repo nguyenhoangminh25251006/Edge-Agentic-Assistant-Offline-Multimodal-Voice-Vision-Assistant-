@@ -148,7 +148,7 @@ class CvCoordinator:
             self.last_seq = 0
         return res
 
-    async def activate(self, *, renew_session: bool = False) -> dict[str, Any]:
+    async def monitor(self, *, renew_session: bool = False) -> dict[str, Any]:
         if renew_session or not self.session_id:
             hello = await self.hello(self.session_id)
             if not hello.get("ok"):
@@ -160,6 +160,10 @@ class CvCoordinator:
             if not hello.get("ok"):
                 return hello
             armed = await self.arm(self.belt_speed_mms)
+        return armed
+
+    async def activate(self, *, renew_session: bool = False) -> dict[str, Any]:
+        armed = await self.monitor(renew_session=renew_session)
         if not armed.get("ok"):
             return armed
         return await self.start(self.belt_speed_mms)
@@ -300,16 +304,6 @@ class CvCoordinator:
             return
         if not self.inspection_enabled:
             return
-        if self._get_fsm_state() != SystemState.RUNNING:
-            # Allow idempotent ACK if we already bound this exact active token & transitioned
-            if (
-                self.active_token is not None
-                and payload.get("inspection_id") == self.active_token.inspection_id
-                and payload.get("event_id") == self.active_token.stop_event_id
-                and payload.get("session_id") == self.session_id
-            ):
-                await self._send_ack_stop(payload)
-            return
         if payload.get("session_id") != self.session_id:
             return
 
@@ -317,6 +311,9 @@ class CvCoordinator:
         inspection_id = str(payload.get("inspection_id") or "")
         seq = payload.get("seq")
         if not event_id or not inspection_id or not isinstance(seq, int):
+            return
+        if self._get_fsm_state() != SystemState.RUNNING:
+            await self._send_ack_stop(payload)
             return
 
         # Idempotent duplicate check

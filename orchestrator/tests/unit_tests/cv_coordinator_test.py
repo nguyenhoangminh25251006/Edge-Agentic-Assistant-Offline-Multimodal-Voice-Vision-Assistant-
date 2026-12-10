@@ -132,6 +132,41 @@ async def test_cv_lifecycle_activate_and_deactivate(tmp_path: Path) -> None:
 
 
 @pytest.mark.asyncio
+async def test_cv_monitor_arms_without_starting_inspection(tmp_path: Path) -> None:
+    db, _, _, rpc, coord, _ = await _make_coordinator(tmp_path)
+    try:
+        result = await coord.monitor()
+
+        assert result["ok"] is True
+        assert rpc.calls[-1] == ("ARM", {"belt_speed_mms": 13.0})
+        assert not any(cmd == "START" for cmd, _ in rpc.calls)
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_stop_request_outside_running_is_acked_without_actuation(tmp_path: Path) -> None:
+    db, _, _, rpc, coord, state = await _make_coordinator(tmp_path)
+    try:
+        state["fsm"] = SystemState.IDLE
+        await coord.handle_cv_message(
+            "cv.stop_request",
+            {
+                "event_id": "ev_idle",
+                "inspection_id": "insp_idle",
+                "session_id": "s1",
+                "seq": 1,
+                "replayed": False,
+            },
+        )
+
+        assert state["pauses"] == 0
+        assert rpc.calls[-1][0] == "ACK_STOP"
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
 async def test_t29_t39_single_pause_idempotent_ack_and_resume(tmp_path: Path) -> None:
     db, store, _, rpc, coord, state = await _make_coordinator(tmp_path)
     try:

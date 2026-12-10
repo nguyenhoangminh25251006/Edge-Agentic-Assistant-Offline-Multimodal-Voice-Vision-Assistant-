@@ -86,6 +86,7 @@ def test_step_logs_idle_heartbeat_when_no_frame(
     assert "CV heartbeat:" in caplog.text
     assert "model=stub-v0" in caplog.text
     assert "frame_age=never" in caplog.text
+    assert "inference_active=False" in caplog.text
     assert "last_inference=none" in caplog.text
 
 
@@ -153,6 +154,18 @@ def test_t22_t29_stop_retransmit_and_ack_validation(tmp_path: Path) -> None:
     time.sleep(0.03)
     svc._tick_stop_retransmit(time.monotonic())
     assert len(published) == count_before
+
+
+def test_monitoring_runs_inference_without_stop_logic(tmp_path: Path) -> None:
+    svc, published = _make_service(tmp_path)
+    assert svc.handle_rpc({"cmd": "HELLO", "req_id": "1", "session_id": "s1"})["ok"] is True
+    assert svc.handle_rpc({"cmd": "ARM", "req_id": "2", "belt_speed_mms": 13.0})["ok"] is True
+
+    result = svc.process_frame(_frame())
+
+    assert result is not None
+    assert result.detections[0].label == "on"
+    assert not any(topic == "cv.stop_request" for topic, _ in published)
 
 
 def test_t22_ack_timeout_sets_delivery_fault(tmp_path: Path) -> None:

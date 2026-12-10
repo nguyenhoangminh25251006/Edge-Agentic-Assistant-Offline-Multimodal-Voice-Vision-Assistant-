@@ -123,6 +123,7 @@ class CvNodeService:
         self._last_frame_mono: float | None = None
         self._last_inference_ms: float | None = None
         self._last_detection_count: int = 0
+        self._last_detection_summary = "none"
         self._loop_running: bool = False
         self._thread: threading.Thread | None = None
 
@@ -202,6 +203,10 @@ class CvNodeService:
             if result is not None:
                 self._last_inference_ms = result.inference_ms
                 self._last_detection_count = len(result.detections)
+                labels = [
+                    f"{d.label}:{d.confidence:.2f}" for d in result.detections[:3]
+                ]
+                self._last_detection_summary = ",".join(labels) or "none"
 
         # 3. Retransmit unacknowledged stop_request at configured interval (default 50 ms)
         self._tick_stop_retransmit(now_mono)
@@ -223,17 +228,21 @@ class CvNodeService:
         last_inference = (
             "none"
             if self._last_inference_ms is None
-            else f"{self._last_inference_ms:.1f}ms/{self._last_detection_count} detections"
+            else (
+                f"{self._last_inference_ms:.1f}ms/{self._last_detection_count} detections"
+                f"[{self._last_detection_summary}]"
+            )
         )
         LOGGER.info(
             "CV heartbeat: uptime=%.0fs model=%s capture_source=%s frame_age=%s fps=%.1f "
-            "armed=%s inspection=%s last_inference=%s delivery_fault=%s",
+            "armed=%s inference_active=%s inspection=%s last_inference=%s delivery_fault=%s",
             max(0.0, now_mono - self._started_mono),
             self._detector.model_id,
             self._cfg.capture_source,
             frame_age,
             self._last_fps,
             self._armed,
+            bool(self._session_id and self._armed),
             self._running_inspection,
             last_inference,
             self._delivery_fault,
@@ -414,10 +423,13 @@ class CvNodeService:
         return None
 
     def process_frame(self, frame: CapturedFrame) -> InferenceResult | None:
-        if not (self._session_id and self._armed and self._running_inspection):
+        if not (self._session_id and self._armed):
             return None
 
         result = self._detector.detect(frame.frame_bgr)
+        if not self._running_inspection:
+            return result
+
         det_wires = [
             DetectionWire(
                 label=d.label,
