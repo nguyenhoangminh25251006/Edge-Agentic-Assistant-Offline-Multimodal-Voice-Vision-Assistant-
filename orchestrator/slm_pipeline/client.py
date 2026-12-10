@@ -16,7 +16,7 @@ class LlamaServerClient:
         self,
         base_url: str = "http://localhost:8080",
         connect_timeout_s: float = 0.5,
-        request_timeout_s: float = 5.0,
+        request_timeout_s: float = 20.0,
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         self._base_url = base_url.rstrip("/")
@@ -37,7 +37,7 @@ class LlamaServerClient:
         prompt: str,
         *,
         n_probs: int = 10,
-        timeout_s: float = 5.0,
+        timeout_s: float = 20.0,
     ) -> list[TokenProb]:
         """Request single first token probabilities from llama-server."""
         payload = {
