@@ -21,9 +21,13 @@ class AudioQueueManager:
         self,
         player: Optional[AudioPlayer] = None,
         status_callback: Optional[Callable[[TTSStatusEvent], None]] = None,
+        playback_start_callback: Optional[
+            Callable[[str, np.ndarray, int, bool], None]
+        ] = None,
     ) -> None:
         self.player = player or AudioPlayer()
         self.status_callback = status_callback
+        self.playback_start_callback = playback_start_callback
         self._queue: queue.PriorityQueue = queue.PriorityQueue()
         self._running = False
         self._worker_thread: Optional[threading.Thread] = None
@@ -47,7 +51,7 @@ class AudioQueueManager:
         self.player.stop()
         self.clear_queue()
         if self._worker_thread and self._worker_thread.is_alive():
-            self._queue.put((-1, -1, None, None, None, False, 0.0, 0.0))  # Sentinel
+            self._queue.put((-1, -1, None, None, None, False, 0.0, 0.0, False))  # Sentinel
             self._worker_thread.join(timeout=1.0)
 
     def clear_queue(self) -> int:
@@ -117,6 +121,7 @@ class AudioQueueManager:
                 cached,
                 request.timestamp,
                 synthesis_time_s,
+                is_preemptive,
             )
             self._queue.put(item)
 
@@ -146,6 +151,7 @@ class AudioQueueManager:
                 cached,
                 req_timestamp,
                 synthesis_time_s,
+                is_preemptive,
             ) = item
 
             if request_id is None:
@@ -168,6 +174,10 @@ class AudioQueueManager:
                     rtf=round(rtf, 4),
                 )
                 self.status_callback(started_event)
+            if self.playback_start_callback:
+                self.playback_start_callback(
+                    request_id, audio_data, sample_rate, is_preemptive
+                )
 
             # Perform audio playback (blocking until finished or stopped)
             success = self.player.play(audio_data, sample_rate=sample_rate, blocking=True)

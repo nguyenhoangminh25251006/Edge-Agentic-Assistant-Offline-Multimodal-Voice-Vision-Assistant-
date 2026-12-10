@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 const TARGET_SAMPLE_RATE = 16000;
 
@@ -22,7 +22,13 @@ function downsampleToInt16(input: Float32Array, inputRate: number): ArrayBuffer 
   return out.buffer;
 }
 
-export function useBrowserMic(active: boolean): void {
+export function useBrowserMic(active: boolean, suppressUpload = false): void {
+  const suppressUploadRef = useRef(suppressUpload);
+
+  useEffect(() => {
+    suppressUploadRef.current = suppressUpload;
+  }, [suppressUpload]);
+
   useEffect(() => {
     if (!active) return;
 
@@ -51,7 +57,14 @@ export function useBrowserMic(active: boolean): void {
         const inputRate = ctx.sampleRate;
 
         processor.onaudioprocess = (ev) => {
-          if (cancelled || !ws || ws.readyState !== WebSocket.OPEN) return;
+          if (
+            cancelled ||
+            !ws ||
+            ws.readyState !== WebSocket.OPEN ||
+            suppressUploadRef.current
+          ) {
+            return;
+          }
           const samples = ev.inputBuffer.getChannelData(0);
           ws.send(downsampleToInt16(samples, inputRate));
         };

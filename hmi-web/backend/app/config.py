@@ -7,6 +7,7 @@ Endpoint defaults mirror the orchestrator conventions:
   PUSH-**connects** to it to submit operator commands (``UICommandWire``).
 * The orchestrator **binds** a PUB socket at ``hmi.pub``; the HMI SUB-**connects**
   to it to receive live telemetry, state changes, events, frames, etc.
+* The TTS service **binds** ``tts_audio.pub``; the HMI SUB-connects to receive Piper PCM.
 
 On Windows (development hosts) IPC transport is not used; TCP loopback defaults apply.
 """
@@ -176,6 +177,7 @@ class Settings:
 
     # Orchestrator integration
     hmi_sub_endpoint: str
+    tts_audio_sub_endpoint: str
     ui_push_endpoint: str
     db_path: Path | None
     stale_after_s: float
@@ -275,6 +277,11 @@ class Settings:
                 "EAA_HMI_SUB_ENDPOINT",
                 "hmi.pub",
                 str(ipc_cfg.get("hmi_sub_endpoint") or "tcp://127.0.0.1:5560"),
+            ),
+            tts_audio_sub_endpoint=_endpoint(
+                "EAA_TTS_AUDIO_SUB_ENDPOINT",
+                "tts_audio.pub",
+                "tcp://127.0.0.1:5558",
             ),
             ui_push_endpoint=_endpoint(
                 "EAA_UI_PUSH_ENDPOINT",

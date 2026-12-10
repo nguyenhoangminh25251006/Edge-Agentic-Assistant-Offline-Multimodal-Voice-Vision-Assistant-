@@ -16,6 +16,7 @@ import {
   Square,
   Sun,
   User,
+  Volume2,
   X,
 } from "lucide-react";
 import { clsx } from "clsx";
@@ -26,6 +27,7 @@ import { Sparkline } from "../components/Sparkline";
 import { StationBar } from "../components/StationBar";
 import { SENSOR_LABEL, SENSOR_TONE, fmtClockUtc, fmtNumber, type Tone } from "../lib/format";
 import { useBrowserMic } from "../hooks/useBrowserMic";
+import { useBrowserPiperAudio } from "../hooks/useBrowserPiperAudio";
 import { useHmi } from "../store/HmiContext";
 
 const PILL_BORDER: Record<Tone, { box: string; dot: string; val: string }> = {
@@ -52,7 +54,8 @@ export function LiveOverviewPage() {
   const navigate = useNavigate();
   const { station, fsm, telemetry, history, events, inspection, voiceStatus, voice, camera, system } =
     useHmi();
-  useBrowserMic(Boolean(voiceStatus?.mic_active));
+  const { playing: piperAudioPlaying, enableAudio: enablePiperAudio } = useBrowserPiperAudio();
+  useBrowserMic(Boolean(voiceStatus?.mic_active), piperAudioPlaying);
 
   const limits = system?.speed_limits;
   const thresholds = system?.thresholds;
@@ -346,6 +349,16 @@ export function LiveOverviewPage() {
                 <h2 className="text-[15px] font-bold text-[#0f172a]">Voice Agent Dialogue</h2>
               </div>
               <div className="flex items-center gap-3 font-mono text-[11px]">
+                <button
+                  type="button"
+                  onClick={enablePiperAudio}
+                  title="Enable Piper audio in this browser"
+                  aria-label="Enable Piper audio in this browser"
+                  className="inline-flex items-center gap-1.5 rounded-[2px] border border-[#cbd5e1] bg-white px-2 py-0.5 text-slate-600 hover:bg-slate-50"
+                >
+                  <Volume2 className="h-3 w-3" />
+                  Piper audio
+                </button>
                 <button
                   type="button"
                   disabled={busy}
@@ -796,6 +809,16 @@ export function LiveOverviewPage() {
                 <h3 className="text-[15px] font-bold text-[#0f172a]">Voice Agent Dialogue</h3>
               </div>
               <div className="flex items-center gap-3 font-mono text-[11px]">
+                <button
+                  type="button"
+                  onClick={enablePiperAudio}
+                  title="Enable Piper audio in this browser"
+                  aria-label="Enable Piper audio in this browser"
+                  className="inline-flex items-center gap-1.5 rounded-[2px] border border-[#cbd5e1] bg-white px-2 py-0.5 text-slate-600 hover:bg-slate-50"
+                >
+                  <Volume2 className="h-3 w-3" />
+                  Piper audio
+                </button>
                 <button
                   type="button"
                   disabled={busy}

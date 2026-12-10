@@ -5,7 +5,8 @@ Modes:
      - Ingests TTSRequest events from container-orchestrator over ZeroMQ PULL socket.
      - Dynamically synthesizes speech via Piper (en_US-lessac-low ONNX Runtime CPU) in-memory.
      - Manages priority playback queue with immediate emergency stop preemption.
-     - Plays directly to physical speakers (sounddevice / ALSA) without saving WAV files to disk.
+     - Plays to local speakers and publishes active PCM clips for browser playback.
+     - Does not save WAV files to disk.
 
   2. TEST FROM FILE MODE (`python main.py --test-from-file [file]`):
      - Discovers sample text files in `test_input/`.
@@ -16,6 +17,7 @@ Target Edge Platform: Arduino UNO Q (Qualcomm QRB2210 MPU + STM32U585 MCU)
 """
 import argparse
 import os
+import queue
 import sys
 import time
 from pathlib import Path
@@ -233,7 +235,17 @@ def main() -> None:
     # MODE 2: PRODUCTION DAEMON SERVICE (Default)
     # ---------------------------------------------------------
     cache = PromptCache(engine=piper)
-    queue_mgr = AudioQueueManager(player=player)
+    browser_audio_queue: queue.Queue[tuple[str, np.ndarray, int, bool]] = queue.Queue(maxsize=4)
+
+    def queue_browser_audio(
+        request_id: str, audio_data: np.ndarray, sample_rate: int, preempt: bool
+    ) -> None:
+        try:
+            browser_audio_queue.put_nowait((request_id, audio_data, sample_rate, preempt))
+        except queue.Full:
+            print(f"[main] Browser audio queue full; dropped {request_id}")
+
+    queue_mgr = AudioQueueManager(player=player, playback_start_callback=queue_browser_audio)
     queue_mgr.start()
 
     listener = ZMQListener(
@@ -250,7 +262,18 @@ def main() -> None:
 
     try:
         while True:
-            request = listener.recv_request(timeout_ms=500)
+            request = listener.recv_request(timeout_ms=50)
+            while True:
+                try:
+                    request_id, audio_data, sample_rate, preempt = browser_audio_queue.get_nowait()
+                except queue.Empty:
+                    break
+                listener.publish_audio(
+                    request_id,
+                    sample_rate,
+                    audio_data.tobytes(),
+                    preempt=preempt,
+                )
             if request is not None:
                 # 1. Check in-memory prompt cache (exact match only so spoken text matches dialogue)
                 hit = cache.get(request.text, exact_only=True)

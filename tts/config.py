@@ -47,7 +47,11 @@ ENABLE_PROMPT_CACHE = True
 if platform.system() == "Windows":
     ZMQ_PULL_ENDPOINT = os.getenv("ZMQ_PULL_ENDPOINT", "tcp://127.0.0.1:5556")
     ZMQ_PUB_ENDPOINT = os.getenv("ZMQ_PUB_ENDPOINT", "tcp://127.0.0.1:5557")
+    ZMQ_AUDIO_PUB_ENDPOINT = os.getenv("ZMQ_AUDIO_PUB_ENDPOINT", "tcp://127.0.0.1:5558")
 else:
     _IPC_DIR = Path(os.getenv("EAA_IPC_DIR", "/tmp/eaa")).expanduser()
     ZMQ_PULL_ENDPOINT = os.getenv("ZMQ_PULL_ENDPOINT", f"ipc://{_IPC_DIR / 'tts.pull'}")
     ZMQ_PUB_ENDPOINT = os.getenv("ZMQ_PUB_ENDPOINT", f"ipc://{_IPC_DIR / 'tts_status.pub'}")
+    ZMQ_AUDIO_PUB_ENDPOINT = os.getenv(
+        "ZMQ_AUDIO_PUB_ENDPOINT", f"ipc://{_IPC_DIR / 'tts_audio.pub'}"
+    )

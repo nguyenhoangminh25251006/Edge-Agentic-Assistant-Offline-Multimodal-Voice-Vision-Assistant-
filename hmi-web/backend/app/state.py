@@ -166,6 +166,9 @@ class HmiState:
         self.voice.append(entry)
         self._hub.broadcast("voice", entry)
 
+    def broadcast_tts_audio(self, frame: bytes) -> None:
+        self._hub.broadcast_bytes(frame)
+
     def set_voice_status(self, status: VoiceStatus) -> None:
         self.voice_status = status
         self._hub.broadcast("voice_status", status)

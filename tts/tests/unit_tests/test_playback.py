@@ -3,6 +3,7 @@
 import json
 import os
 import sys
+import threading
 import time
 
 import numpy as np
@@ -187,6 +188,38 @@ def test_playback_lifecycle_events() -> None:
     assert TTSStatusEnum.QUEUED in statuses
     assert TTSStatusEnum.STARTED in statuses
     assert TTSStatusEnum.COMPLETED in statuses
+
+
+def test_playback_start_callback_receives_active_pcm() -> None:
+    callback_called = threading.Event()
+    captured: list[tuple[str, np.ndarray, int, bool]] = []
+
+    def on_playback_start(
+        request_id: str, audio_data: np.ndarray, sample_rate: int, preempt: bool
+    ) -> None:
+        captured.append((request_id, audio_data, sample_rate, preempt))
+        callback_called.set()
+
+    manager = AudioQueueManager(
+        player=AudioPlayer(headless=True),
+        playback_start_callback=on_playback_start,
+    )
+    manager.start()
+    audio_data = _create_dummy_audio(0.1)
+    request = TTSRequest(
+        request_id="browser_audio",
+        text="Browser audio",
+        priority=PriorityEnum.CRITICAL,
+        preempt=True,
+    )
+    manager.enqueue(request, audio_data, 16000, cached=False)
+
+    assert callback_called.wait(timeout=1.0)
+    manager.stop()
+    assert len(captured) == 1
+    assert captured[0][0] == "browser_audio"
+    assert captured[0][1] is audio_data
+    assert captured[0][2:] == (16000, True)
 
 
 def test_emergency_preemption() -> None:

@@ -32,14 +32,14 @@ class _Client:
 
     def __init__(self, socket: WebSocket, queue_size: int) -> None:
         self.socket = socket
-        self.queue: asyncio.Queue[str] = asyncio.Queue(maxsize=queue_size)
+        self.queue: asyncio.Queue[str | bytes] = asyncio.Queue(maxsize=queue_size)
         self.task: asyncio.Task[None] | None = None
 
-    def offer(self, text: str) -> None:
+    def offer(self, message: str | bytes) -> None:
         if self.queue.full():
             with contextlib.suppress(asyncio.QueueEmpty):
                 self.queue.get_nowait()
-        self.queue.put_nowait(text)
+        self.queue.put_nowait(message)
 
 
 class WebSocketHub:
@@ -109,8 +109,11 @@ class WebSocketHub:
     async def _sender(self, client: _Client) -> None:
         try:
             while True:
-                text = await client.queue.get()
-                await client.socket.send_text(text)
+                message = await client.queue.get()
+                if isinstance(message, bytes):
+                    await client.socket.send_bytes(message)
+                else:
+                    await client.socket.send_text(message)
         except asyncio.CancelledError:
             raise
         except Exception:
@@ -126,6 +129,10 @@ class WebSocketHub:
         text = _encode(WsMessage(type=msg_type, data=data))
         for client in tuple(self._clients):
             client.offer(text)
+
+    def broadcast_bytes(self, data: bytes) -> None:
+        for client in tuple(self._clients):
+            client.offer(data)
 
     async def close(self) -> None:
         for client in tuple(self._clients):

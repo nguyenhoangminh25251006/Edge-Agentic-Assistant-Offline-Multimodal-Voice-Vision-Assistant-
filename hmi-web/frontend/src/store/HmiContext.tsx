@@ -187,12 +187,17 @@ export function HmiProvider({ children }: { children: ReactNode }) {
     const connect = () => {
       dispatch({ kind: "ws", status: "connecting" });
       socket = new WebSocket(wsUrl());
+      socket.binaryType = "arraybuffer";
       socket.onopen = () => {
         retryRef.current = 0;
         dispatch({ kind: "ws", status: "open" });
         pingTimer = window.setInterval(() => socket?.readyState === WebSocket.OPEN && socket.send("ping"), 15000);
       };
       socket.onmessage = (ev) => {
+        if (ev.data instanceof ArrayBuffer) {
+          window.dispatchEvent(new CustomEvent("hmi:piper-audio", { detail: ev.data }));
+          return;
+        }
         try {
           dispatch({ kind: "message", msg: JSON.parse(ev.data) as WsMessage });
         } catch {
