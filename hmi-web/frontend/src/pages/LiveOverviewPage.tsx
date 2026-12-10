@@ -25,6 +25,7 @@ import { ConfirmModal } from "../components/ConfirmModal";
 import { Sparkline } from "../components/Sparkline";
 import { StationBar } from "../components/StationBar";
 import { SENSOR_LABEL, SENSOR_TONE, fmtClockUtc, fmtNumber, type Tone } from "../lib/format";
+import { useBrowserMic } from "../hooks/useBrowserMic";
 import { useHmi } from "../store/HmiContext";
 
 const PILL_BORDER: Record<Tone, { box: string; dot: string; val: string }> = {
@@ -51,6 +52,7 @@ export function LiveOverviewPage() {
   const navigate = useNavigate();
   const { station, fsm, telemetry, history, events, inspection, voiceStatus, voice, camera, system } =
     useHmi();
+  useBrowserMic(Boolean(voiceStatus?.mic_active));
 
   const limits = system?.speed_limits;
   const thresholds = system?.thresholds;

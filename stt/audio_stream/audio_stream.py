@@ -137,6 +137,51 @@ class AudioStream:
             )
             raise sd.PortAudioError(f"{e}{hint}") from e
 
+    def start_zmq_ingress(self, endpoint: Optional[str] = None) -> None:
+        """Start a ZeroMQ PULL listener for remote browser/HMI PCM audio chunks."""
+        import tempfile
+        import zmq  # type: ignore
+
+        if not endpoint:
+            endpoint = os.getenv("EAA_STT_AUDIO_ENDPOINT")
+        if not endpoint:
+            if os.name == "nt":
+                endpoint = "tcp://127.0.0.1:5575"
+            else:
+                ipc_dir = os.getenv("EAA_IPC_DIR") or os.path.join(tempfile.gettempdir(), "eaa")
+                endpoint = f"ipc://{os.path.join(ipc_dir, 'stt_audio.pull')}"
+
+        if endpoint.startswith("ipc://"):
+            os.makedirs(os.path.dirname(endpoint[len("ipc://"):]), exist_ok=True)
+
+        self._running = True
+        chunk_bytes = self.block_size * 2
+
+        def _zmq_worker() -> None:
+            ctx = zmq.Context.instance()
+            sock = ctx.socket(zmq.PULL)
+            sock.setsockopt(zmq.LINGER, 0)
+            sock.setsockopt(zmq.RCVTIMEO, 200)
+            sock.setsockopt(zmq.RCVHWM, 200)
+            sock.bind(endpoint)
+            buf = bytearray()
+            print(f"[audio_stream] ZMQ HMI audio ingress listening on {endpoint}")
+            try:
+                while self._running:
+                    try:
+                        data = sock.recv()
+                    except zmq.Again:
+                        continue
+                    buf.extend(data)
+                    while len(buf) >= chunk_bytes:
+                        self._enqueue(bytes(buf[:chunk_bytes]))
+                        del buf[:chunk_bytes]
+            finally:
+                sock.close(linger=0)
+
+        self._thread = threading.Thread(target=_zmq_worker, daemon=True)
+        self._thread.start()
+
     def read_chunk(self, timeout: float = 2.0) -> bytes:
         """Retrieve the next audio chunk from the queue, blocking up to timeout seconds."""
         if self.is_file_mode and self.is_exhausted:

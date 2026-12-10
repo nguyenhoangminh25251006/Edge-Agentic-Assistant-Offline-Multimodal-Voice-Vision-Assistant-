@@ -95,16 +95,8 @@ def main() -> None:
     except Exception as exc:
         if audio_file:
             raise
-        print(f"[main] No physical microphone available ({exc}); staying idle (HMI mic fallback).")
-        try:
-            while True:
-                time.sleep(1.0)
-        except KeyboardInterrupt:
-            pass
-        finally:
-            tts_gate.close()
-            pusher.close()
-        return
+        print(f"[main] No physical microphone available ({exc}); enabling HMI browser mic ingress.")
+        audio_stream.start_zmq_ingress()
     vad.start()
 
     print(f"[main] ZeroMQ Egress: {pusher.endpoint}")

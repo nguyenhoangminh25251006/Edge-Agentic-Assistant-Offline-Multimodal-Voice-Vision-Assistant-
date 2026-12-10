@@ -146,3 +146,50 @@ async def diagnostics_telemetry_stream(websocket: WebSocket) -> None:
                 last_auth_check = time.monotonic()
     finally:
         simulator.unsubscribe(queue)
+
+
+@router.websocket("/ws/audio")
+async def audio_ingest_stream(websocket: WebSocket) -> None:
+    """Receive 16 kHz mono Int16 PCM chunks from the browser mic and forward to STT."""
+    import os
+    import tempfile
+    import zmq
+
+    services = get_ws_services(websocket)
+    if not origin_allowed(websocket, services):
+        await websocket.accept()
+        await websocket.close(code=4403)
+        return
+    user, _token = await websocket_user(websocket)
+    if user is None:
+        await websocket.accept()
+        await websocket.close(code=4401)
+        return
+
+    endpoint = os.getenv("EAA_STT_AUDIO_ENDPOINT")
+    if not endpoint:
+        if os.name == "nt":
+            endpoint = "tcp://127.0.0.1:5575"
+        else:
+            ipc_dir = os.getenv("EAA_IPC_DIR") or os.path.join(tempfile.gettempdir(), "eaa")
+            endpoint = f"ipc://{os.path.join(ipc_dir, 'stt_audio.pull')}"
+
+    ctx = zmq.Context.instance()
+    sock = ctx.socket(zmq.PUSH)
+    sock.setsockopt(zmq.LINGER, 0)
+    sock.setsockopt(zmq.SNDHWM, 200)
+    sock.connect(endpoint)
+
+    await websocket.accept()
+    try:
+        while True:
+            pcm_bytes = await websocket.receive_bytes()
+            if pcm_bytes:
+                try:
+                    sock.send(pcm_bytes, flags=zmq.NOBLOCK)
+                except zmq.Again:
+                    pass
+    except WebSocketDisconnect:
+        return
+    finally:
+        sock.close(linger=0)
