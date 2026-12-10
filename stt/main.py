@@ -90,7 +90,21 @@ def main() -> None:
     vad = VADSession()
 
     seq: int = 0
-    audio_stream.start()
+    try:
+        audio_stream.start()
+    except Exception as exc:
+        if audio_file:
+            raise
+        print(f"[main] No physical microphone available ({exc}); staying idle (HMI mic fallback).")
+        try:
+            while True:
+                time.sleep(1.0)
+        except KeyboardInterrupt:
+            pass
+        finally:
+            tts_gate.close()
+            pusher.close()
+        return
     vad.start()
 
     print(f"[main] ZeroMQ Egress: {pusher.endpoint}")
