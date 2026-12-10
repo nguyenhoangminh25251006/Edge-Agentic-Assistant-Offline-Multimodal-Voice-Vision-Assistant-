@@ -834,6 +834,10 @@ class ContinuousPipeline(FsmObserver):
         self._cv_frame_task: asyncio.Task[None] | None = None
         self._cv_sub_task: asyncio.Task[None] | None = None
         self._cv_coordinator: CvCoordinator | None = None
+        self._cv_lifecycle_lock = asyncio.Lock()
+        self._cv_lifecycle_tasks: set[asyncio.Task[None]] = set()
+        self._cv_activation_pending = False
+        self._cv_deactivation_pending = False
         self._defect_min_confidence = 0.80
         self._latest_slm_state = "DISABLED"
         self._latest_ambient_temp_c: float | None = None
@@ -993,6 +997,9 @@ class ContinuousPipeline(FsmObserver):
                 self._cv_pub_loop(),
                 name="eaa-cv-pub-sub",
             )
+            if self._control.fsm_state == SystemState.RUNNING:
+                self._cv_activation_pending = True
+                self._schedule_cv_lifecycle(SystemState.RUNNING, "system")
 
         LOGGER.info("ContinuousPipeline started (ipc_dir=%s)", self._ipc_dir)
 
@@ -1007,7 +1014,12 @@ class ContinuousPipeline(FsmObserver):
             with contextlib.suppress(asyncio.CancelledError, Exception):
                 await self._cv_sub_task
             self._cv_sub_task = None
+        if self._cv_lifecycle_tasks:
+            await asyncio.gather(*tuple(self._cv_lifecycle_tasks), return_exceptions=True)
         if self._cv_coordinator is not None:
+            result = await self._cv_coordinator.deactivate(disarm=True)
+            if not result.get("ok"):
+                LOGGER.error("Failed to deactivate CV during orchestrator shutdown: %s", result)
             self._cv_coordinator.invalidate_token("orchestrator_stop")
             self._cv_coordinator = None
 
@@ -1543,6 +1555,67 @@ class ContinuousPipeline(FsmObserver):
         if self._hmi.enabled:
             self._hmi.publish(TOPIC_HMI_INSPECTION, payload)
 
+    async def _activate_cv(self) -> None:
+        async with self._cv_lifecycle_lock:
+            coordinator = self._cv_coordinator
+            if (
+                coordinator is None
+                or not self._running
+                or self._control.fsm_state != SystemState.RUNNING
+            ):
+                return
+            self._cv_activation_pending = True
+            self._cv_deactivation_pending = False
+            result = await coordinator.activate()
+            if result.get("ok"):
+                self._cv_activation_pending = False
+            else:
+                LOGGER.error("Failed to activate CV while conveyor is RUNNING: %s", result)
+
+    async def _deactivate_cv(self, expected_state: SystemState) -> None:
+        async with self._cv_lifecycle_lock:
+            coordinator = self._cv_coordinator
+            if (
+                coordinator is None
+                or not self._running
+                or self._control.fsm_state != expected_state
+            ):
+                return
+            self._cv_activation_pending = False
+            self._cv_deactivation_pending = True
+            result = await coordinator.deactivate(disarm=True)
+            if result.get("ok"):
+                self._cv_deactivation_pending = False
+            else:
+                LOGGER.error("Failed to deactivate CV in state %s: %s", expected_state.value, result)
+
+    async def _run_cv_lifecycle(self, state: SystemState, origin: str) -> None:
+        if state == SystemState.RUNNING:
+            await self._activate_cv()
+        elif state == SystemState.PAUSED and origin == "cv":
+            self._cv_deactivation_pending = False
+        else:
+            await self._deactivate_cv(state)
+
+    def _schedule_cv_lifecycle(self, state: SystemState, origin: str) -> None:
+        task = asyncio.create_task(
+            self._run_cv_lifecycle(state, origin),
+            name=f"eaa-cv-lifecycle-{state.value}",
+        )
+        self._cv_lifecycle_tasks.add(task)
+        task.add_done_callback(self._on_cv_lifecycle_done)
+
+    def _on_cv_lifecycle_done(self, task: asyncio.Task[None]) -> None:
+        self._cv_lifecycle_tasks.discard(task)
+        if task.cancelled():
+            return
+        error = task.exception()
+        if error is not None:
+            LOGGER.error(
+                "CV lifecycle transition task failed",
+                exc_info=(type(error), error, error.__traceback__),
+            )
+
     async def _cv_pub_loop(self) -> None:
         """Subscribe to cv's cv.pub (cv.stop_request, cv.inspection, cv.health)."""
         if self._cv_coordinator is None:
@@ -1577,6 +1650,23 @@ class ContinuousPipeline(FsmObserver):
                         payload,
                         received_mono=time.monotonic(),
                     )
+                    if topic == TOPIC_CV_HEALTH:
+                        current_state = self._control.fsm_state
+                        if (
+                            current_state == SystemState.RUNNING
+                            and payload.get("session_id") != self._cv_coordinator.session_id
+                        ):
+                            self._cv_activation_pending = True
+                        if current_state == SystemState.RUNNING and (
+                            not self._cv_coordinator.session_id
+                            or self._cv_activation_pending
+                        ):
+                            await self._activate_cv()
+                        elif (
+                            current_state != SystemState.RUNNING
+                            and self._cv_deactivation_pending
+                        ):
+                            await self._deactivate_cv(current_state)
         finally:
             sock.close(linger=0)
             ctx.term()
@@ -1645,6 +1735,16 @@ class ContinuousPipeline(FsmObserver):
             SystemState.JAMMED,
         ):
             self._cv_coordinator.invalidate_token(f"fsm_{change.current.value}")
+        if self._cv_coordinator is not None:
+            if change.current == SystemState.RUNNING:
+                self._cv_activation_pending = True
+                self._cv_deactivation_pending = False
+            elif change.current == SystemState.PAUSED and change.origin == "cv":
+                self._cv_deactivation_pending = False
+            else:
+                self._cv_activation_pending = False
+                self._cv_deactivation_pending = True
+            self._schedule_cv_lifecycle(change.current, change.origin)
         severity = (
             "CRITICAL"
             if change.current in (SystemState.SAFETY_FAULT, SystemState.JAMMED)

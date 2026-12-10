@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import time
 from pathlib import Path
 
@@ -71,6 +72,21 @@ def _frame() -> CapturedFrame:
         camera_id="cam0",
         fps=15.0,
     )
+
+
+def test_step_logs_idle_heartbeat_when_no_frame(
+    tmp_path: Path,
+    caplog,
+) -> None:
+    svc, _ = _make_service(tmp_path)
+
+    with caplog.at_level(logging.INFO):
+        svc.step()
+
+    assert "CV heartbeat:" in caplog.text
+    assert "model=stub-v0" in caplog.text
+    assert "frame_age=never" in caplog.text
+    assert "last_inference=none" in caplog.text
 
 
 def test_t22_t29_stop_retransmit_and_ack_validation(tmp_path: Path) -> None:

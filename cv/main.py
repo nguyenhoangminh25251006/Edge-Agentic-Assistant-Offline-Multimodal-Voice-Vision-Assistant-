@@ -31,6 +31,7 @@ from state_event_extract.voting import aggregate_votes
 from zmq_client import CvTransport
 
 LOGGER = logging.getLogger(__name__)
+HEARTBEAT_INTERVAL_S = 10.0
 
 
 @dataclass(slots=True)
@@ -116,8 +117,12 @@ class CvNodeService:
 
         self._started_mono: float = time.monotonic()
         self._last_health_mono: float = 0.0
+        self._last_heartbeat_mono: float = 0.0
         self._last_fps: float = 0.0
         self._last_frame_id: int | None = None
+        self._last_frame_mono: float | None = None
+        self._last_inference_ms: float | None = None
+        self._last_detection_count: int = 0
         self._loop_running: bool = False
         self._thread: threading.Thread | None = None
 
@@ -133,6 +138,14 @@ class CvNodeService:
                 self._uvc.start()
             if self._zmq_frames is not None:
                 self._zmq_frames.start()
+            LOGGER.info(
+                "CV service started: model=%s capture_source=%s camera_id=%s cv_pub=%s cv_rpc=%s",
+                self._detector.model_id,
+                self._cfg.capture_source,
+                self._cfg.camera_id,
+                self._cfg.endpoints.cv_pub,
+                self._cfg.endpoints.cv_rpc,
+            )
 
     def request_stop(self) -> None:
         """Signal ``run_forever()`` to exit cleanly at the end of the current tick."""
@@ -173,6 +186,7 @@ class CvNodeService:
         frame = self._poll_frame()
         if frame is not None and id(frame) != self._last_frame_id:
             self._last_frame_id = id(frame)
+            self._last_frame_mono = now_mono
             self._last_fps = frame.fps
             self._transport.publish_preview(
                 {
@@ -184,7 +198,10 @@ class CvNodeService:
                 },
                 frame.jpeg_bytes,
             )
-            self.process_frame(frame)
+            result = self.process_frame(frame)
+            if result is not None:
+                self._last_inference_ms = result.inference_ms
+                self._last_detection_count = len(result.detections)
 
         # 3. Retransmit unacknowledged stop_request at configured interval (default 50 ms)
         self._tick_stop_retransmit(now_mono)
@@ -193,6 +210,34 @@ class CvNodeService:
         if (now_mono - self._last_health_mono) >= 1.0:
             self._last_health_mono = now_mono
             self._publish_health(now_mono)
+        if (now_mono - self._last_heartbeat_mono) >= HEARTBEAT_INTERVAL_S:
+            self._last_heartbeat_mono = now_mono
+            self._log_heartbeat(now_mono)
+
+    def _log_heartbeat(self, now_mono: float) -> None:
+        frame_age = (
+            "never"
+            if self._last_frame_mono is None
+            else f"{max(0.0, now_mono - self._last_frame_mono):.1f}s"
+        )
+        last_inference = (
+            "none"
+            if self._last_inference_ms is None
+            else f"{self._last_inference_ms:.1f}ms/{self._last_detection_count} detections"
+        )
+        LOGGER.info(
+            "CV heartbeat: uptime=%.0fs model=%s capture_source=%s frame_age=%s fps=%.1f "
+            "armed=%s inspection=%s last_inference=%s delivery_fault=%s",
+            max(0.0, now_mono - self._started_mono),
+            self._detector.model_id,
+            self._cfg.capture_source,
+            frame_age,
+            self._last_fps,
+            self._armed,
+            self._running_inspection,
+            last_inference,
+            self._delivery_fault,
+        )
 
     # ------------------------------------------------------------------
     # RPC Handling

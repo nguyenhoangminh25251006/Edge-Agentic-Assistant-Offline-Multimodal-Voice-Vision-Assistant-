@@ -38,9 +38,13 @@ class _FakeRpc:
     def __init__(self, replay_events: list[dict[str, Any]] | None = None) -> None:
         self.calls: list[tuple[str, dict[str, Any]]] = []
         self._replay_events = replay_events or []
+        self.bad_state_once = False
 
     async def call(self, cmd: str, **params: Any) -> dict[str, Any]:
         self.calls.append((cmd, params))
+        if cmd == "ARM" and self.bad_state_once:
+            self.bad_state_once = False
+            return {"ok": False, "error": "BAD_STATE"}
         if cmd == "HELLO":
             return {"ok": True, "session_id": params.get("session_id", "s1")}
         if cmd == "REPLAY":
@@ -103,6 +107,28 @@ async def _make_coordinator(
     )
     await coord.hello("s1")
     return db, store, arbiter, rpc, coord, state
+
+
+@pytest.mark.asyncio
+async def test_cv_lifecycle_activate_and_deactivate(tmp_path: Path) -> None:
+    db, _, _, rpc, coord, _ = await _make_coordinator(tmp_path)
+    try:
+        rpc.bad_state_once = True
+        started = await coord.activate()
+        assert started["ok"] is True
+        assert [cmd for cmd, _ in rpc.calls] == [
+            "HELLO",
+            "ARM",
+            "HELLO",
+            "ARM",
+            "START",
+        ]
+
+        stopped = await coord.deactivate(disarm=True)
+        assert stopped["ok"] is True
+        assert [cmd for cmd, _ in rpc.calls[-2:]] == ["STOP", "DISARM"]
+    finally:
+        await db.close()
 
 
 @pytest.mark.asyncio

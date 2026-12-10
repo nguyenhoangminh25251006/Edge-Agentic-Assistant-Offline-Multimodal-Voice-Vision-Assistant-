@@ -148,6 +148,40 @@ class CvCoordinator:
             self.last_seq = 0
         return res
 
+    async def activate(self, *, renew_session: bool = False) -> dict[str, Any]:
+        if renew_session or not self.session_id:
+            hello = await self.hello(self.session_id)
+            if not hello.get("ok"):
+                return hello
+
+        armed = await self.arm(self.belt_speed_mms)
+        if armed.get("error") == "BAD_STATE":
+            hello = await self.hello(self.session_id)
+            if not hello.get("ok"):
+                return hello
+            armed = await self.arm(self.belt_speed_mms)
+        if not armed.get("ok"):
+            return armed
+        return await self.start(self.belt_speed_mms)
+
+    async def deactivate(self, *, disarm: bool = False) -> dict[str, Any]:
+        if not self.session_id:
+            return {"ok": True, "skipped": True}
+
+        stopped = await self.stop()
+        if not disarm:
+            return stopped
+
+        disarmed = await self.disarm()
+        if stopped.get("ok") and disarmed.get("ok"):
+            return {"ok": True}
+        return {
+            "ok": False,
+            "error": "LIFECYCLE_FAILED",
+            "stop": stopped,
+            "disarm": disarmed,
+        }
+
     async def arm(self, belt_speed_mms: float) -> dict[str, Any]:
         if not (MIN_SPEED_MMS <= belt_speed_mms <= MAX_SPEED_MMS):
             raise ValueError(
@@ -412,6 +446,9 @@ class CvCoordinator:
         if hold:
             # Remain PAUSED requiring CH-129 operator restart; close token
             self.invalidate_token(f"hold_on_{verdict.lower()}")
+            stopped = await self.stop()
+            if not stopped.get("ok"):
+                LOGGER.error("Failed to stop CV after held verdict: %s", stopped)
             return
 
         async def _apply_resume() -> bool:
