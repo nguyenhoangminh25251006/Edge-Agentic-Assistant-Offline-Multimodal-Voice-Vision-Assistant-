@@ -100,7 +100,7 @@ class SlmConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     enabled: bool = True
-    max_total_ms: float = 6000.0
+    max_total_ms: float = 25000.0
     ack_after_ms: float = 1200.0
     rate_limit_per_min: int = 12
     unavailable_speak_cooldown_s: float = 60.0
