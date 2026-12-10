@@ -17,7 +17,7 @@ class LlamaConfig(BaseModel):
 
     base_url: str = "http://localhost:8080"
     connect_timeout_ms: float = 500.0
-    request_timeout_ms: float = 5000.0
+    request_timeout_ms: float = 20000.0
     n_probs: int = 10
     cache_prompt: bool = True
     seed: int = 0
