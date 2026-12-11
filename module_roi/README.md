@@ -46,7 +46,7 @@ samples come from the same two boards, so this shows the method works on this ri
 
 ## Results v4 on the moving belt (4 Dec 2026)
 
-Model: `best_416.onnx` of `module_v4` (on the lab laptop `D:/cv/runs/module_v4/weights/`). YOLO11n trained on 3000
+Model: `best_416.onnx` of `module_v4` (in git: `module_roi/models/best_416.onnx`; training run on the lab laptop `D:/cv/runs/module_v4/`). YOLO11n trained on 3000
 synthetic images made from one real frame of board A (shield on) and one of board B (shield desoldered): half darkened
 to the level of the room with the light off, boards hanging up to 85% out of view (about 1000 images show only part of
 a board and no module, so they have no box). No belt frame was used for training.
