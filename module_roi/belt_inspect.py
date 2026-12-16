@@ -20,8 +20,10 @@ from shield_check import judge, samples, whole
 
 
 class Inspector:
-    def __init__(self, onnx, votes=15, gap=10):
-        self.sess = ort.InferenceSession(onnx, providers=["CPUExecutionProvider"])
+    def __init__(self, onnx, votes=15, gap=10, threads=0):
+        so = ort.SessionOptions()
+        so.intra_op_num_threads = threads  # 0 = ONNX Runtime default (all cores)
+        self.sess = ort.InferenceSession(onnx, so, providers=["CPUExecutionProvider"])
         self.on, self.off = samples()
         self.n_votes, self.gap = votes, gap
         self.votes, self.missing, self.done = [], 0, False
@@ -83,8 +85,15 @@ def live(a):
             time.sleep(0.005)
         return lk.acks.get(cid)
 
-    ins = Inspector(a.onnx)
-    cap = cv2.VideoCapture(a.camera, cv2.CAP_MSMF)  # 30 fps on this webcam (CH-91)
+    ins = Inspector(a.onnx, votes=a.votes, threads=a.threads)
+    cam = int(a.camera) if str(a.camera).isdigit() else a.camera
+    linux = sys.platform.startswith("linux")
+    if linux:  # Raspberry Pi: V4L2, MJPG, and only 1 buffered frame (else the frames we judge are seconds old)
+        cap = cv2.VideoCapture(cam, cv2.CAP_V4L2)
+        cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
+        cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+    else:
+        cap = cv2.VideoCapture(cam, cv2.CAP_MSMF)  # 30 fps on this webcam (CH-91)
     cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
     cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
     for _ in range(15):
@@ -117,10 +126,17 @@ def live(a):
 
     def frame():
         nonlocal n
+        if linux:
+            cap.grab()  # drop the frame that waited in the buffer while we were busy
+        t_fail = time.monotonic()
         while True:
             ok, img = cap.read()
             if ok:
                 break
+            if time.monotonic() - t_fail > 2.0:  # camera unplugged / dead: never let the belt run blind
+                print("camera lost, STOP", cmd(lk, b03.STOP, b03.p_stop, 500))
+                raise SystemExit("camera lost")
+            time.sleep(0.05)
         if out:
             cv2.imwrite(str(out / f"f_{n:04d}_{time.monotonic() - t0:06.2f}.jpg"), img)
             n += 1
@@ -137,8 +153,10 @@ def live(a):
             full = d is not None and whole(d, img.shape[1], img.shape[0])
             cy = (d[1] + d[3]) / 2 if full else None
             crossed = state == "run" and cy is not None and prev_cy is not None and cy <= a.stop_y < prev_cy
-            if state == "run" and cy is not None:
-                prev_cy = cy
+            if state == "run" and d is not None:
+                # any detection, also a module still cut by the bottom edge: its centre is then below the line, so
+                # the first whole view of it counts as a crossing even when the stop line is low (slow Pi: 400)
+                prev_cy = (d[1] + d[3]) / 2
             if crossed:
                 # a new module (they come in at the bottom) has crossed the stop line: STOP, the ramp carries it a
                 # few mm further. Crossing, not just "above the line": a judged board that is lost for a few frames
@@ -189,7 +207,7 @@ def main():
     ap.add_argument("--frames", help="replay a recorded run instead of driving the belt")
     ap.add_argument("--pi-dir", help="embedded/pi of the embedded branch (B-03 link code)")
     ap.add_argument("--link", default="COM6")
-    ap.add_argument("--camera", type=int, default=0)
+    ap.add_argument("--camera", default="0", help="index or device path (Pi: /dev/v4l/by-id/...-video-index0)")
     ap.add_argument("--speed", type=int, default=13, help="mm/s")
     ap.add_argument("--max-s", type=float, default=0, help="stop after this much belt running time (0 = run until Ctrl+C)")
     ap.add_argument("--hold-on-fail", action="store_true", help="keep the belt stopped on FAIL (default: log it and run on)")
@@ -197,6 +215,8 @@ def main():
                     "(the belt moves towards -y; 240 = middle, +26 px for the stopping ramp at 13 mm/s)")
     ap.add_argument("--settle-s", type=float, default=1.0, help="wait after STOP before judging")
     ap.add_argument("--save-dir", help="also save every frame here")
+    ap.add_argument("--threads", type=int, default=0, help="ONNX Runtime threads, 0 = all cores (Pi 3: use 3)")
+    ap.add_argument("--votes", type=int, default=15, help="frames judged per board")
     ap.add_argument("--show", action="store_true", help="camera window with the module box and verdict (q stops)")
     a = ap.parse_args()
     replay(a) if a.frames else live(a)

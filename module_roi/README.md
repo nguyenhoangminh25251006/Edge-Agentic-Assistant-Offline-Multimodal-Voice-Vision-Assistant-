@@ -44,6 +44,36 @@ with the whole module in view count; the board's verdict is the majority of its 
 Per frame, the only misses are board A in the dark (16 of 88), where the shield glares white. Only two boards and the
 samples come from the same two boards, so this shows the method works on this rig, not that it generalises.
 
+## On the Raspberry Pi 3 (16 Dec 2026)
+
+Belt + CV run on the Pi itself (Pi 3 Model B, 4 x Cortex-A53 at 1.4 GHz, Debian 13 64-bit, ONNX Runtime 1.32,
+OpenCV 4.10), webcam and Pico 2 on the Pi's USB. `pi_bench.py` measures the cost per frame (100 recorded frames):
+
+| ONNX Runtime threads | detector ms/frame | fps | cores busy | CPU cycles/frame |
+|---|---|---|---|---|
+| 1 | 928 | 1.1 | 1.0 | 1.34 G |
+| 2 | 542 | 1.8 | 2.0 | 1.55 G |
+| 3 | 430 | 2.3 | 3.0 | 1.84 G |
+| 4 | 412 | 2.4 | 4.0 | 2.31 G |
+
+Shield check (NCC) 3 ms/frame; webcam alone 11 fps at 640x480; 32-53 C, no thermal throttling. Cycles = CPU time
+x the measured clock (no `perf` on the Pi).
+
+With the Pico 2 and the webcam powered from the Pi's USB, 2+ threads crash ONNX Runtime (segfault) and the Pi
+rebooted once under load; the kernel logged an undervoltage when the Pico was plugged in. Without them, full load ran
+fine. So the live run uses 1 thread until the Pi has a stronger supply (then `--threads 3`).
+
+Live run, 1 thread (about 1 frame/s with the stale-frame drop), `--votes 5 --stop-y 400` (the slow loop sees the
+module later, so the stop line is lower; the module still stops whole in view, centre at rows 190-260):
+board B (shield off) FAIL 0/3, board A (shield on) PASS 3/3, one stop each. Module 145-160 px wide here.
+
+```
+python belt_inspect.py --onnx models/best_416.onnx --pi-dir ~/eaa/pi --link /dev/ttyACM1 \
+    --camera /dev/v4l/by-id/usb-Generic_HD_camera-video-index0 --threads 1 --votes 5 --stop-y 400
+```
+
+If no frame arrives for 2 s (camera unplugged) the belt is stopped and the script exits.
+
 ## Results v4 on the moving belt (4 Dec 2026)
 
 Model: `best_416.onnx` of `module_v4` (in git: `module_roi/models/best_416.onnx`; training run on the lab laptop `D:/cv/runs/module_v4/`). YOLO11n trained on 3000
