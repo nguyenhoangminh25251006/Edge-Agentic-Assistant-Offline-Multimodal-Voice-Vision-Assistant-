@@ -109,6 +109,17 @@ How much CPU it takes:
   with the Pico also powered from the Pi's USB (supply too weak for both).
 - CPU work per frame = CPU time used x clock speed measured during the run.
 
+Frames judged per board on the belt: after a stop the belt waits 1 s, then judges frames until it has 15 (`--votes`)
+**or** 3 s have passed; the verdict is the majority.
+
+| Where it runs | Frames per second | Frames judged per board |
+|---|---|---|
+| Lab laptop | 15-20 | 15 (in under 1 s) |
+| Pi 3, 1 thread (live run 16 Dec) | about 1 | 3 (FAIL 0 of 3, PASS 3 of 3) |
+| Pi 3, 3 threads | 1.9 | about 5-6 |
+
+On the Pi the 3 s limit comes first. All frames of one board agreed in the live run, so 5 are enough.
+
 ```
 python pi_bench.py --onnx models/best_416.onnx --camera /dev/v4l/by-id/usb-Generic_HD_camera-video-index0 --n 40 --threads 1 2 3 4
 ```
