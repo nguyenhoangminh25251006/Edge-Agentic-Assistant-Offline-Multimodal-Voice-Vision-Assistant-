@@ -76,21 +76,38 @@ If no frame arrives for 2 s (camera unplugged) the belt is stopped and the scrip
 
 ## Live camera + CV bench on the Pi 3 (16 Dec 2026)
 
-Pi 3 Model B, 4 x Cortex-A53 at 1.4 GHz. Measured live with `pi_bench.py --camera`: webcam -> detector -> shield check, frame after frame, 40 frames per row,
-belt off, board A (shield on) under the camera, Pico unplugged, so the Pi had only the webcam on USB.
+**Bottom line:** on the Raspberry Pi 3 the CV judges about 2 frames per second using 3 of the 4 CPU cores, and every
+frame gave the right answer (shield present = PASS, 40 of 40 frames).
 
-| ONNX Runtime threads | camera ms | detector ms | shield check ms | total ms/frame | fps | cores busy | CPU cycles/frame |
-|---|---|---|---|---|---|---|---|
-| 1 | 96 | 951 | 2.9 | 1051 | 0.95 | 0.94 | 1.38 G |
-| 2 | 107 | 565 | 2.8 | 675 | 1.48 | 1.88 | 1.78 G |
-| 3 | 66 | 457 | 2.8 | 525 | 1.90 | 2.92 | 2.15 G |
-| 4 | 103 | 420 | 2.8 | 525 | 1.90 | 3.80 | 2.80 G |
+Setup: Pi 3 Model B, 4 CPU cores (Cortex-A53) at 1.4 GHz. Per frame: take a camera picture -> find the ESP32 module
+(detector) -> check the shield. Belt off, board with shield under the camera, only the webcam on the Pi's USB. Each row
+is the average of 40 frames; "threads" = how many CPU cores the detector may use.
 
-- Every frame: module seen whole (40/40) and judged PASS at all four thread counts (correct, shield on).
-- Webcam alone 12.6 fps at 640x480 MJPG. "camera ms" is the stale-frame drop + waiting for a fresh frame.
-- No crash and no throttling (`get_throttled=0x0`) at 2-4 threads, 34-54 C. The earlier crashes came from the Pico
-  also hanging on the Pi's USB supply.
-- Pick 3 threads: as fast as 4, fewer cycles per frame, one core left for the belt link and the rest.
+Time per frame (lower is better):
+
+| Detector threads | Get a fresh camera picture | Find the module | Check the shield | **Total per frame** | **Frames per second** |
+|---|---|---|---|---|---|
+| 1 | 0.10 s | 0.95 s | 0.003 s | **1.05 s** | **0.95** |
+| 2 | 0.11 s | 0.56 s | 0.003 s | **0.67 s** | **1.5** |
+| 3 | 0.07 s | 0.46 s | 0.003 s | **0.53 s** | **1.9** |
+| 4 | 0.10 s | 0.42 s | 0.003 s | **0.53 s** | **1.9** |
+
+How much CPU it takes:
+
+| Detector threads | CPU cores busy (out of 4) | CPU work per frame (billion clock cycles) | Temperature at the end |
+|---|---|---|---|
+| 1 | 0.9 | 1.4 | 39 C |
+| 2 | 1.9 | 1.8 | 44 C |
+| 3 | 2.9 | 2.2 | 49 C |
+| 4 | 3.8 | 2.8 | 54 C |
+
+- Almost all the time goes to finding the module; the shield check costs about 3 ms.
+- More threads = faster, but more CPU work per frame in total. From 3 to 4 threads it is no faster, so **use 3 threads**
+  (one core stays free for the belt control).
+- The camera alone gives 12.6 frames/s, so the detector is the bottleneck, not the camera.
+- No crash and no slow-down from heat or power (`get_throttled=0x0`). The earlier crashes at 2+ threads only happened
+  with the Pico also powered from the Pi's USB (supply too weak for both).
+- CPU work per frame = CPU time used x clock speed measured during the run.
 
 ```
 python pi_bench.py --onnx models/best_416.onnx --camera /dev/v4l/by-id/usb-Generic_HD_camera-video-index0 --n 40 --threads 1 2 3 4
