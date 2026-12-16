@@ -5,7 +5,7 @@ from the process's rusage), cores in use (= CPU time / wall time), CPU cycles pe
 cores actually ran at, read from cpufreq while running), and the SoC temperature / throttle flags.
 
     python pi_bench.py --onnx models/best_416.onnx --frames ~/eaa/frames/belt_run3_light
-    python pi_bench.py --onnx models/best_416.onnx --camera 0     # also: camera fps on its own
+    python pi_bench.py --onnx models/best_416.onnx --camera 0     # live: camera + detector + shield check per frame
 """
 import argparse
 import glob
@@ -82,35 +82,74 @@ def bench(onnx, imgs, threads, on, off):
           f"{cpu / wall:3.2f} cores busy | {mhz:4.0f} MHz -> {cpu * mhz * 1e6 / n / 1e9:4.2f} G cycles/frame | {soc()}")
 
 
+def live(onnx, cap, threads, n, on, off):
+    """Camera -> detector -> shield check, frame by frame, as the belt runs it (no belt)."""
+    so = ort.SessionOptions()
+    so.intra_op_num_threads = threads
+    so.inter_op_num_threads = 1
+    sess = ort.InferenceSession(onnx, so, providers=["CPUExecutionProvider"])
+    for _ in range(3):
+        cap.grab(); ok, img = cap.read()
+        detect(sess, img)
+    fs = FreqSampler()
+    fs.start()
+    t_cam = t_det = t_ncc = 0.0
+    n_full, verdicts = 0, []
+    c0, w0 = cpu_s(), time.perf_counter()
+    for _ in range(n):
+        t = time.perf_counter()
+        cap.grab()  # drop the stale frame, like belt_inspect
+        ok, img = cap.read()
+        t_cam += time.perf_counter() - t
+        if not ok:
+            continue
+        t = time.perf_counter()
+        d = detect(sess, img)
+        t_det += time.perf_counter() - t
+        if d and whole(d, img.shape[1], img.shape[0]):
+            t = time.perf_counter()
+            verdicts.append(judge(img, d, on, off))
+            t_ncc += time.perf_counter() - t
+            n_full += 1
+    wall, cpu = time.perf_counter() - w0, cpu_s() - c0
+    fs.stop = True
+    fs.join()
+    mhz = float(np.mean(fs.vals)) if fs.vals else float("nan")
+    print(f"threads {threads}: camera {1000 * t_cam / n:5.1f} + detector {1000 * t_det / n:6.1f} + shield "
+          f"{1000 * t_ncc / max(n_full, 1):4.1f} ms -> {1000 * wall / n:6.1f} ms/frame = {n / wall:4.2f} fps | "
+          f"CPU {cpu / wall:3.2f} cores busy | {mhz:4.0f} MHz -> {cpu * mhz * 1e6 / n / 1e9:4.2f} G cycles/frame | "
+          f"module seen whole {n_full}/{n}, verdicts {sorted(set(map(str, verdicts)))} | {soc()}")
+    if verdicts:
+        cv2.imwrite(f"live_last_t{threads}.jpg", img)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--onnx", required=True)
     ap.add_argument("--frames", help="folder of recorded frames")
-    ap.add_argument("--camera", type=int, help="grab frames from this camera instead (and time the camera alone)")
+    ap.add_argument("--camera", help="live from this camera (index or /dev path): camera + CV per frame, no belt")
     ap.add_argument("--n", type=int, default=100, help="frames per setting")
     ap.add_argument("--threads", type=int, nargs="+", default=[1, 2, 4])
     a = ap.parse_args()
     print(f"{os.cpu_count()} CPUs, onnxruntime {ort.__version__}, opencv {cv2.__version__}, start {soc()}")
+    on, off = samples()
     if a.camera is not None:
-        cap = cv2.VideoCapture(a.camera, cv2.CAP_V4L2)
+        cam = int(a.camera) if a.camera.isdigit() else a.camera
+        cap = cv2.VideoCapture(cam, cv2.CAP_V4L2)
         cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
         cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
         cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
-        for _ in range(10):
-            cap.read()
-        imgs, t = [], time.perf_counter()
-        while len(imgs) < a.n:
-            ok, img = cap.read()
-            if ok:
-                imgs.append(img)
-        dt = time.perf_counter() - t
-        print(f"camera alone: {len(imgs) / dt:4.1f} fps at {imgs[0].shape[1]}x{imgs[0].shape[0]}")
+        cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+        t = time.perf_counter()
+        k = sum(cap.read()[0] for _ in range(30))
+        print(f"camera alone: {k / (time.perf_counter() - t):4.1f} fps")
+        for th in a.threads:
+            live(a.onnx, cap, th, a.n, on, off)
         cap.release()
-    else:
-        files = sorted(glob.glob(str(Path(a.frames).expanduser() / "*.jpg")))
-        step = max(1, len(files) // a.n)
-        imgs = [cv2.imread(f) for f in files[::step][: a.n]]
-    on, off = samples()
+        return
+    files = sorted(glob.glob(str(Path(a.frames).expanduser() / "*.jpg")))
+    step = max(1, len(files) // a.n)
+    imgs = [cv2.imread(f) for f in files[::step][: a.n]]
     for th in a.threads:
         bench(a.onnx, imgs, th, on, off)
 

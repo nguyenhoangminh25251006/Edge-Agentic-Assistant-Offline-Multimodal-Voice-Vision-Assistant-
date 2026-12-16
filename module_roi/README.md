@@ -74,6 +74,28 @@ python belt_inspect.py --onnx models/best_416.onnx --pi-dir ~/eaa/pi --link /dev
 
 If no frame arrives for 2 s (camera unplugged) the belt is stopped and the script exits.
 
+## Live camera + CV bench on the Pi 3 (16 Dec 2026)
+
+Pi 3 Model B, 4 x Cortex-A53 at 1.4 GHz. Measured live with `pi_bench.py --camera`: webcam -> detector -> shield check, frame after frame, 40 frames per row,
+belt off, board A (shield on) under the camera, Pico unplugged, so the Pi had only the webcam on USB.
+
+| ONNX Runtime threads | camera ms | detector ms | shield check ms | total ms/frame | fps | cores busy | CPU cycles/frame |
+|---|---|---|---|---|---|---|---|
+| 1 | 96 | 951 | 2.9 | 1051 | 0.95 | 0.94 | 1.38 G |
+| 2 | 107 | 565 | 2.8 | 675 | 1.48 | 1.88 | 1.78 G |
+| 3 | 66 | 457 | 2.8 | 525 | 1.90 | 2.92 | 2.15 G |
+| 4 | 103 | 420 | 2.8 | 525 | 1.90 | 3.80 | 2.80 G |
+
+- Every frame: module seen whole (40/40) and judged PASS at all four thread counts (correct, shield on).
+- Webcam alone 12.6 fps at 640x480 MJPG. "camera ms" is the stale-frame drop + waiting for a fresh frame.
+- No crash and no throttling (`get_throttled=0x0`) at 2-4 threads, 34-54 C. The earlier crashes came from the Pico
+  also hanging on the Pi's USB supply.
+- Pick 3 threads: as fast as 4, fewer cycles per frame, one core left for the belt link and the rest.
+
+```
+python pi_bench.py --onnx models/best_416.onnx --camera /dev/v4l/by-id/usb-Generic_HD_camera-video-index0 --n 40 --threads 1 2 3 4
+```
+
 ## Results v4 on the moving belt (4 Dec 2026)
 
 Model: `best_416.onnx` of `module_v4` (in git: `module_roi/models/best_416.onnx`; training run on the lab laptop `D:/cv/runs/module_v4/`). YOLO11n trained on 3000
